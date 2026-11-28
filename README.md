@@ -22,13 +22,28 @@ Clicker Bot saves every flow as a local JSON file with a starting URL, a viewpor
 
 ## Features
 
-| | |
-| --- | --- |
-| <img src="mascot/recording.png" alt="Llama holding a camera" width="72"> | **Record in Chrome.** Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go. A red frame and an in-browser bar let you finish or cancel. |
-| <img src="mascot/tap.png" alt="Llama tapping its foot" width="72"> | **Edit or build by hand.** Inspect, reorder and edit steps, or start from an empty flow and add any of 15 kinds of steps from a menu. |
-| <img src="mascot/playing.png" alt="Llama holding a tablet" width="72"> | **Replay with checks.** Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional. |
-| <img src="mascot/hourglass.png" alt="Llama holding an hourglass" width="72"> | **One flow, many scenarios.** Write `{{variables}}` in steps, fill a test data table and play every scenario in turn with a pass/fail summary. |
-| <img src="mascot/idle.png" alt="Llama holding a cup of tea" width="72"> | **Stay organised.** Group flows into collections in the sidebar and open them by name. Passwords stay in the system keychain, never in the file. |
+<table>
+  <tr>
+    <td><img src="mascot/recording.png" alt="Llama holding a camera" width="72"></td>
+    <td><b>Record in Chrome.</b> Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go. A red frame and an in-browser bar let you finish or cancel.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/tap.png" alt="Llama tapping its foot" width="72"></td>
+    <td><b>Edit or build by hand.</b> Inspect, reorder and edit steps, or start from an empty flow and add any of 15 kinds of steps from a menu.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/playing.png" alt="Llama holding a tablet" width="72"></td>
+    <td><b>Replay with checks.</b> Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/hourglass.png" alt="Llama holding an hourglass" width="72"></td>
+    <td><b>One flow, many scenarios.</b> Write <code>{{variables}}</code> in steps, fill a test data table and play every scenario in turn with a pass/fail summary.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/idle.png" alt="Llama holding a cup of tea" width="72"></td>
+    <td><b>Stay organised.</b> Group flows into collections in the sidebar and open them by name. Passwords stay in the system keychain, never in the file.</td>
+  </tr>
+</table>
 
 ## Quick start
 
