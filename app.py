@@ -5,6 +5,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from urllib.parse import urlsplit
 
+import terms
 import theme
 from mascot import Mascot
 from inspector import RecordingInspector
@@ -23,6 +24,13 @@ def main():
         logo = tk.PhotoImage(file=str(logo_path))
         root.iconphoto(True, logo)
     theme.apply(root)  # picks the light or dark palette; everything below reads it
+    if not terms.accepted():
+        # Nothing else is built until the current terms of use are accepted.
+        root.withdraw()
+        if not terms.show_terms(root, require=True):
+            root.destroy()
+            return
+        root.deiconify()
     white, ink, muted, red = theme.BG, theme.INK, theme.MUTED, theme.RED
     root.geometry("1000x700")
     root.minsize(800, 620)
@@ -496,6 +504,8 @@ def main():
     ttk.Label(footer, text="Durum", foreground=muted).pack(side="left")
     badge = tk.Label(footer, padx=8, pady=3)
     badge.pack(side="left", padx=8)
+    holder, _ = theme.button(footer, "Kullanım koşulları", lambda: terms.show_terms(root), "Text", "Small.")
+    holder.pack(side="right")
 
     def paint_status(*_):
         ready = status.get() == "Hazır"

@@ -103,8 +103,17 @@ def load_preference():
 
 
 def save_preference(value):
+    save_setting("appearance", value)
+
+
+def read_setting(key):
+    return _read_settings().get(key)
+
+
+def save_setting(key, value):
+    """Write one setting, keeping the others in settings.json."""
     data = _read_settings()
-    data["appearance"] = value
+    data[key] = value
     path = settings_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")

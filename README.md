@@ -14,11 +14,12 @@
   <img alt="Playwright" src="https://img.shields.io/badge/playwright-1.65-2EAD33?logo=playwright&logoColor=white">
   <img alt="macOS and Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey">
   <img alt="Interface in Turkish" src="https://img.shields.io/badge/interface-T%C3%BCrk%C3%A7e-c23430">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
 
 Clicker Bot saves every flow as a local JSON file with a starting URL, a viewport and an ordered list of steps. You can record a flow in Chrome, or build one by hand. Then you can add waits and checks, run it against several sets of test data and group your flows by project.
 
-**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Appearance and mascot](#appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap)
+**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Appearance and mascot](#appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
 
 ## Features
 
@@ -68,6 +69,8 @@ py -3 -m venv .venv
 .venv\Scripts\python.exe -m playwright install chromium
 .venv\Scripts\python.exe app.py
 ```
+
+The first time Clicker Bot opens, it shows the [terms of use](TERMS.md) and asks you to accept them; it can't be used until you do. It asks again whenever the terms change. **Kullanım koşulları** in the bottom bar shows them again at any time.
 
 To build a standalone executable, run `build-windows.cmd`. It packages Chromium and the mascot images into `dist\ClickerBot.exe`. The Windows build has not been re-verified since recent changes; see [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13).
 
@@ -166,7 +169,7 @@ A collection only remembers where its flows are. Removing a flow or deleting a c
 | Flows: steps, typed values, usernames, test data | The JSON file you chose | Yes. Review a file before sharing it. |
 | Passwords from **Hesap bilgileri** | macOS Keychain or Windows Credential Manager | No; the flow keeps only a reference |
 | Failure screenshots | Next to the flow, five newest kept | Images, which can show personal data |
-| Appearance setting | `settings.json` in the app data folder | Yes |
+| Appearance setting, accepted terms version and date | `settings.json` in the app data folder | Yes |
 | Collections | `collections.json` in the app data folder | Yes; names and file paths only |
 
 The app data folder is `~/Library/Application Support/Clicker Bot` on macOS and `%APPDATA%\Clicker Bot` on Windows. The repository's `.gitignore` keeps `*.json` flows and `*-hata-*.png` screenshots out of commits, but keeping your flows in a folder outside the project is safest.
@@ -180,7 +183,7 @@ python recorder.py record https://example.com session.json
 python recorder.py play session.json
 ```
 
-`play` runs every test scenario of a flow in turn and stops at the first one that fails.
+`play` runs every test scenario of a flow in turn and stops at the first one that fails. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
 ## Appearance and mascot
 
@@ -207,10 +210,17 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `theme.py` | Light and dark palettes, fonts and button styles |
 | `mascot.py`, `mascot/` | The llama and its poses |
 | `mac_credentials.py` | macOS Keychain access for stored passwords |
+| `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |
 | `build-windows.cmd` | Builds `dist\ClickerBot.exe` on Windows |
 
 ## Roadmap
 
 [ROADMAP.md](ROADMAP.md) lists what has been built and what comes next. Open work is tracked in [issues](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues).
 
-This project has no license yet, so all rights are reserved.
+## License and terms
+
+Clicker Bot is free and open source under the [MIT License](LICENSE). It is provided as is, without warranty, and is not a commercial service.
+
+Using it means accepting the [terms of use](TERMS.md), in Turkish and English. You are responsible for how you use Clicker Bot: use it only on sites you own, have permission to test or that are offered for testing, follow each site's rules, and take care of any personal data in your flows, test data and screenshots.
+
+The logo and llama poses were made with Google Emoji Kitchen, based on [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache-2.0). Clicker Bot also uses [Playwright](https://github.com/microsoft/playwright-python) (Apache-2.0), Chromium or Google Chrome, and [keyring](https://github.com/jaraco/keyring) (MIT) on Windows.
