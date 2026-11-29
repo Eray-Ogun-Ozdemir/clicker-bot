@@ -1,0 +1,297 @@
+"""English text for the interface, keyed by the Turkish source string used in the code.
+
+Keep {placeholders} exactly as they are in the key. A string missing here is shown in Turkish.
+"""
+
+EN = {
+    # Main window
+    "http:// veya https:// ile başlayan bir URL gir. Örnek: https://example.com":
+        "Enter a URL that starts with http:// or https://. Example: https://example.com",
+    "Başlangıç URL’si": "Starting URL",
+    "Hazırlama yöntemi": "How to prepare",
+    "Hesap bilgileri · isteğe bağlı": "Account details · optional",
+    "Hazır": "Ready",
+    "Hata": "Error",
+    "Kullanım koşulları": "Terms of use",
+    "Çalışma alanım": "My workspace",
+    "Görünüm": "Appearance",
+    "Sistem": "System",
+    "Açık": "Light",
+    "Koyu": "Dark",
+    "Dil": "Language",
+    "ÇALIŞMA ALANI": "WORKSPACE",
+    "Tarayıcı otomasyonu": "Browser automation",
+    "MASAÜSTÜ YARDIMCISI": "DESKTOP ASSISTANT",
+    "Kullanıcı adı / e-posta": "Username / email",
+    "Parola": "Password",
+    "Kaydederek hazırla": "Record it",
+    "Manuel hazırla": "Build it by hand",
+    "Akışı oluştur": "Create flow",
+    "Kaydı başlat": "Start recording",
+    "Kaydı bitir": "Finish recording",
+    "Oynatmayı durdur": "Stop playback",
+    "Kayıt dosyasını oynat": "Play a recording",
+    "Kaydı incele": "Inspect a recording",
+    "Durum": "Status",
+    "İşlem günlüğü": "Activity log",
+    "Henüz bir işlem yok.": "Nothing has happened yet.",
+    "Bot kaydı": "Bot recording",
+    "Kayıt": "Recording",
+    "Akış": "Flow",
+    "Boş akış oluşturuldu. İlk adımı Adım ekle ile ekle.": "Empty flow created. Add the first step with Add step.",
+    "Yeni akış oluşturuldu: {name}": "New flow created: {name}",
+    "Tarayıcı açılıyor…": "Opening the browser…",
+    "Durduruluyor…": "Stopping…",
+    "{name} koleksiyonuna eklendi: {stem}": "Added to {name}: {stem}",
+    "Kaydediliyor": "Recording",
+    "Oynatılıyor": "Playing",
+    "Önce tarayıcıdaki Bitir veya Durdur düğmesini kullan.": "First use Finish or Stop in the browser.",
+    "Hesap bilgileri için HTTPS adresi gir.": "Account details need an HTTPS address.",
+    "Senaryo {number}/{total}": "Scenario {number}/{total}",
+    "{caption} · {step}. adımda hata": "{caption} · error at step {step}",
+    "{caption} · hata": "{caption} · error",
+    "Oynatma durduruldu; kalan senaryolar çalıştırılmadı.": "Playback stopped; the remaining scenarios were not run.",
+    "{total} senaryodan {passed} tanesi geçti. Başarısız senaryolar: {failed}.\n\n"
+    "Son hatanın ayrıntısı Kayıt adımları penceresinde.":
+        "{passed} of {total} scenarios passed. Failed scenarios: {failed}.\n\n"
+        "The details of the last error are in the Recording steps window.",
+    "{total} senaryonun hepsi geçti.": "All {total} scenarios passed.",
+    "{step}. adımda hata · {message}": "Error at step {step} · {message}",
+    "Ekran görüntüsü kaydedildi: {name}": "Screenshot saved: {name}",
+
+    # Inspector
+    "KAYIT ADIMLARI": "RECORDING STEPS",
+    "Kayıt adımları · {name}": "Recording steps · {name}",
+    "Kaydedilmemiş değişiklikler": "Unsaved changes",
+    "{count} adım": "{count} steps",
+    "Adım zaman aşımı (sn)": "Step timeout (s)",
+    "Hata olunca ekran görüntüsü kaydet": "Save a screenshot on failure",
+    "Test verisi": "Test data",
+    "Test verisi · {count} senaryo": "Test data · {count} scenarios",
+    "Test verisi · girilmedi": "Test data · not entered",
+    "Koleksiyon": "Collection",
+    "İşlem": "Action",
+    "Hedef": "Target",
+    "Değer": "Value",
+    "Düzenle": "Edit",
+    "Yukarı": "Up",
+    "Aşağı": "Down",
+    "Sil": "Delete",
+    "Adım ekle": "Add step",
+    "Bu kaydı oynat": "Play this recording",
+    "Kopyasını kaydet": "Save a copy",
+    "Kaydet": "Save",
+    "İptal": "Cancel",
+    "Parolayı cihazdan sil": "Remove password from this device",
+    "Parolayı gir": "Enter password",
+    "Ekran görüntüsünü aç": "Open screenshot",
+    "Ekran görüntüsü": "Screenshot",
+    "Ekran görüntüsü dosyası bulunamadı.": "The screenshot file was not found.",
+    "Sayfa adresi": "Page address",
+    "Parola girilmemiş": "No password entered",
+    "Cihazda saklanan parola": "Password stored on this device",
+    "Görünene kadar · en fazla {seconds} sn": "Until visible · up to {seconds} s",
+    "Görünene kadar": "Until visible",
+    "Başlar: {value}": "Starts with: {value}",
+    "İçerir: \"{value}\"": "Contains: \"{value}\"",
+    "Aşağı {pixels} px": "Down {pixels} px",
+    "Yukarı {pixels} px": "Up {pixels} px",
+    "{seconds} sn": "{seconds} s",
+    "Zaman aşımı 0 ile {limit} sn arasında bir sayı olmalı.": "The timeout must be a number between 0 and {limit} s.",
+    "Bekleme ekle": "Add wait",
+    "Doğrulama ekle": "Add check",
+    "Yeni koleksiyon…": "New collection…",
+    "{name} koleksiyonuna eklendi.": "Added to {name}.",
+    "{name} koleksiyonundan çıkarıldı. Kayıt dosyası duruyor.": "Removed from {name}. The recording file is still there.",
+    "{name} koleksiyonu oluşturuldu ve bu kayıt eklendi.": "Created {name} and added this recording.",
+    "Bu akışta değişken yok. Bir adımın değerine {{kullanici}} gibi bir değişken yaz; "
+    "sonra her test senaryosu için değerlerini buradan gir.":
+        "This flow has no variables. Write a variable such as {{username}} in a step's value, "
+        "then enter its values for each test scenario here.",
+    "Kaydedildi · {name}": "Saved · {name}",
+    "Kopya kaydedildi · {name}": "Copy saved · {name}",
+    "Bu dosya zaten var. Yeni bir ad seç.": "This file already exists. Choose a new name.",
+    "Bu kayıt için saklanan parola Anahtar Zinciri / Kimlik Bilgisi Yöneticisi'nden silinecek. "
+    "Bu kaydı ve kopyalarını oynatmak için parolalı adımı yeniden kaydetmen gerekecek. Devam edilsin mi?":
+        "The password stored for this recording will be removed from the Keychain / Credential Manager. "
+        "To play this recording and its copies, you will need to record the password step again. Continue?",
+    "Parola cihazdan silindi.": "Password removed from this device.",
+    "Bu kayıt için cihazda saklanan parola bulunamadı.": "No password is stored on this device for this recording.",
+    "Parola bu cihaza kaydedildi.": "Password stored on this device.",
+    "Değişiklikleri kaydetmeden devam edilsin mi?": "Continue without saving your changes?",
+
+    # Step dialog
+    "Adımı düzenle": "Edit step",
+    "{name} adımı": "{name} step",
+    "Hedef (selector)": "Target (selector)",
+    "Hedef (selector) · boş bırakılırsa sayfa": "Target (selector) · the page when left empty",
+    "Sayfa adresi şununla başlamalı": "The page address should start with",
+    "Hedefin içermesi gereken metin": "Text the target should contain",
+    "Oynatma, sonuç tutana kadar en fazla adım zaman aşımı kadar bekler.":
+        "Playback waits for the result for up to the step timeout.",
+    "Hedef görünene kadar en fazla (sn)": "Wait for the target for up to (s)",
+    "Beklenecek süre (sn, en fazla {limit})": "Time to wait (s, up to {limit})",
+    "Oynatma, sayfaya bakmadan bu süre kadar durur. Durdur ile hemen bitirilebilir.":
+        "Playback pauses for this long without looking at the page. Stop ends it at once.",
+    "Hedef boşsa kaydırma miktarı (px)": "Amount to scroll when there is no target (px)",
+    "Hedef doluysa sayfa o öğe görünene kadar kaydırılır.\n"
+    "Hedef boşsa sayfa bu kadar kaydırılır: aşağı için artı, yukarı için eksi.":
+        "With a target, the page scrolls until that element is visible.\n"
+        "Without one, the page scrolls by this amount: positive is down, negative is up.",
+    "Basılı tutma süresi (sn, en fazla {limit})": "How long to hold (s, up to {limit})",
+    "Tuş": "Key",
+    "Örnek: Tab, Escape, ArrowDown, Backspace, Control+A, Meta+C.\n"
+    "Hedef boşsa tuş sayfaya, doluysa o öğeye gönderilir.":
+        "For example: Tab, Escape, ArrowDown, Backspace, Control+A, Meta+C.\n"
+        "Without a target the key goes to the page, with one it goes to that element.",
+    "Bırakılacak yer (selector)": "Drop target (selector)",
+    "Seçilecek seçenek (value)": "Option to select (value)",
+    "Seçeneğin görünen adı değil, value değeri. Birden fazlaysa virgülle ayır.":
+        "The option's value, not its visible label. Separate several with commas.",
+    "Girilecek değer": "Value to type",
+    "Her test senaryosunda farklı olacaksa {{kullanici}} gibi bir değişken yaz;\n"
+    "değerlerini Test verisi penceresinden girersin.":
+        "If it differs between test scenarios, write a variable such as {{username}};\n"
+        "you enter its values in the Test data window.",
+    "Hedef boş bırakılamaz.": "The target can't be empty.",
+    "Beklenen değer boş bırakılamaz.": "The expected value can't be empty.",
+    "Basılacak tuşu yaz.": "Enter the key to press.",
+    "Bırakılacak yeri yaz.": "Enter where to drop.",
+    "Seçilecek seçeneğin value değerini yaz.": "Enter the value of the option to select.",
+    "Süre 0 ile {limit} sn arasında bir sayı olmalı.": "The time must be a number between 0 and {limit} s.",
+    "Hedef yoksa sıfırdan farklı bir piksel miktarı yaz (ör. 600 veya -300).":
+        "Without a target, enter a pixel amount other than zero (e.g. 600 or -300).",
+
+    # Test data and password dialogs
+    "Her sütun bir test senaryosu, her satır akıştaki bir {{değişken}}. Oynatma, akışı her\n"
+    "senaryo için sırayla baştan çalıştırır. Değerler kayıt dosyasında düz metin olarak\n"
+    "saklanır; gerçek parola yazma.":
+        "Each column is a test scenario and each row is a {{variable}} in the flow. Playback runs\n"
+        "the flow from the start for each scenario in turn. The values are saved in the recording\n"
+        "file in plain text; do not enter real passwords.",
+    "Senaryo ekle": "Add scenario",
+    "Senaryo {number}": "Scenario {number}",
+    "En az bir senaryoya değer gir.": "Enter values for at least one scenario.",
+    "Bu kayıt {origin} adresinde parola kullanıyor. Parola yalnızca bu cihazda "
+    "saklanır, kayıt dosyasına yazılmaz.":
+        "This recording uses a password on {origin}. The password is stored only on this device "
+        "and is not written to the recording file.",
+    "Parola boş bırakılamaz.": "The password can't be empty.",
+
+    # Collections
+    "KOLEKSİYONLAR": "COLLECTIONS",
+    "Henüz koleksiyon yok.\n+ ile bir tane oluştur.": "No collections yet.\nCreate one with +.",
+    "Yeni koleksiyon": "New collection",
+    "Koleksiyon adı": "Collection name",
+    "Koleksiyonu yeniden adlandır": "Rename collection",
+    "Kayıt bulunamadı": "Recording not found",
+    "{path} artık yok; taşınmış ya da silinmiş olabilir. {name} koleksiyonundan çıkarılsın mı?":
+        "{path} no longer exists; it may have been moved or deleted. Remove it from {name}?",
+    "{name} koleksiyonuna kayıt ekle": "Add recordings to {name}",
+    "Koleksiyonu sil": "Delete collection",
+    "{name} koleksiyonu silinecek. İçindeki kayıt dosyaları silinmez. Devam edilsin mi?":
+        "{name} will be deleted. The recording files in it are not deleted. Continue?",
+    "Aç": "Open",
+    "Oynat": "Play",
+    "Koleksiyondan çıkar": "Remove from collection",
+    "Kayıt ekle…": "Add recordings…",
+    "Yeniden adlandır…": "Rename…",
+    "{name} adında bir koleksiyon yok.": "There is no collection named {name}.",
+    "Koleksiyon adı boş olamaz.": "The collection name can't be empty.",
+    "Koleksiyon adı en fazla {limit} karakter olabilir.": "The collection name can be at most {limit} characters.",
+    "{name} adında bir koleksiyon zaten var.": "A collection named {name} already exists.",
+
+    # Terms of use
+    "Kullanım koşulları ve sorumluluk reddi": "Terms of use and disclaimer",
+    "Clicker Bot'u kullanmak için aşağıdaki koşulları okuyup kabul etmen gerekiyor.":
+        "To use Clicker Bot, read and accept the terms below.",
+    "Okudum ve kabul ediyorum": "I have read and accept the terms",
+    "Kabul et": "Accept",
+    "Kabul etmiyorum": "I don't accept",
+    "Kapat": "Close",
+
+    # Steps
+    "Tıklama": "Click",
+    "Yazı": "Type text",
+    "Liste seçimi": "Dropdown",
+    "Enter": "Enter",
+    "Enter tuşu": "Enter key",
+    "Bekleme": "Wait",
+    "Sabit bekleme": "Fixed wait",
+    "Doğrulama": "Check",
+    "Metin doğrulaması": "Text check",
+    "Adres doğrulaması": "Address check",
+    "Kaydırma": "Scroll",
+    "Üzerine gelme": "Hover",
+    "Basılı tutma": "Hold",
+    "Çift tıklama": "Double-click",
+    "Sağ tıklama": "Right-click",
+    "Tuşa basma": "Key press",
+    "Sürükle-bırak": "Drag and drop",
+
+    # In-browser bar
+    "Bitir": "Finish",
+    "Durdur": "Stop",
+    "İptal ediliyor…": "Cancelling…",
+    "Çubuğu diğer köşeye taşı": "Move the bar to the other corner",
+
+    # Recording and playback
+    "Kayıt başladı. Bitirmek için tarayıcıdaki Bitir düğmesini kullan.":
+        "Recording started. Use Finish in the browser to end it.",
+    "Kayıt iptal edildi. Dosya oluşturulmadı.": "Recording cancelled. No file was created.",
+    "{count} adım kaydedildi: {file}": "{count} steps recorded: {file}",
+    "{index}/{total}. adım · {name}": "Step {index}/{total} · {name}",
+    "{index}. adım: {name}": "Step {index}: {name}",
+    "Oynatma durduruldu. Tarayıcı kapatıldı.": "Playback stopped. The browser was closed.",
+    "Oynatma tamamlandı. Tarayıcı kapatıldı.": "Playback finished. The browser was closed.",
+    "Beklenen: {value}": "Expected: {value}",
+    "Gerçekte: {value}": "Actual: {value}",
+    "Beklenen metin {seconds} sn içinde görünmedi.": "The expected text did not appear within {seconds} s.",
+    "{selector} içinde \"{value}\"": "\"{value}\" in {selector}",
+    "Sayfa adresi {seconds} sn içinde beklenen adrese ulaşmadı.":
+        "The page address did not reach the expected address within {seconds} s.",
+    "{value} ile başlayan adres": "An address starting with {value}",
+    "Hedefle eşleşen öğe yok": "No element matches the target",
+    "Sayfa yükleniyordu": "The page was loading",
+    "Hedef {seconds} sn içinde hazır olmadı: {selector}": "The target was not ready within {seconds} s: {selector}",
+    "Sayfa {seconds} sn içinde beklenen adrese geçmedi: {url}":
+        "The page did not reach the expected address within {seconds} s: {url}",
+    "Sürüklenecek hedef veya bırakılacak yer {seconds} sn içinde hazır olmadı: {source} → {target}":
+        "The element to drag or the drop target was not ready within {seconds} s: {source} → {target}",
+    "Bilinmeyen tuş: {key}": "Unknown key: {key}",
+    "Basılı tutulacak hedef görünmüyor: {selector}": "The element to hold is not visible: {selector}",
+    "Bilinmeyen işlem": "Unknown action",
+    "Parola saklama macOS ve Windows üzerinde destekleniyor.": "Storing passwords is supported on macOS and Windows.",
+    "Kaydedilecek parola bulunamadı.": "No password to store was found.",
+    "Parola kullanmak için HTTPS adresi gerekli.": "Using a password needs an HTTPS address.",
+    "Parola alanı veya site adresi değişti.": "The password field or the site address has changed.",
+    "Bu kayıt için cihazda saklanan parola bulunamadı. "
+    "Kaydı incele penceresindeki Parolayı gir ile ekleyebilirsin.":
+        "No password is stored on this device for this recording. "
+        "You can add one with Enter password in the Inspect a recording window.",
+
+    # Loading recordings and test data
+    "Kayıtta adım listesi bulunamadı.": "The recording has no list of steps.",
+    "{index}. adım geçersiz.": "Step {index} is invalid.",
+    "{index}. adımın bekleme süresi geçersiz.": "Step {index} has an invalid wait time.",
+    "{index}. adımın ({name}) bilgileri eksik veya geçersiz.": "Step {index} ({name}) is missing details or invalid.",
+    "{index}. adımdaki doğrulama eksik.": "The check in step {index} is incomplete.",
+    "Zaman aşımı 0 ile {limit} sn arasında olmalı.": "The timeout must be between 0 and {limit} s.",
+    "Kayıttaki test verisi geçersiz.": "The recording's test data is invalid.",
+    "Bu kayıt adı kullanılıyor. Yeni bir dosya adı seç.": "This recording name is taken. Choose a new file name.",
+    "http veya https bağlantısı gir.": "Enter an http or https link.",
+    "Bu akış değişken kullanıyor ({names}). Kaydı incele penceresindeki Test verisi ile en az bir senaryo gir.":
+        "This flow uses variables ({names}). Enter at least one scenario with Test data in the Inspect a recording "
+        "window.",
+    "Test verisinde {name} değişkeninin değeri yok.": "The test data has no value for the variable {name}.",
+    "Test verisinin {number}. senaryosunda değer eksik: {names}.": "Scenario {number} of the test data is missing: {names}.",
+
+    # Command line
+    "Tarayıcı hareketlerini kaydet ve oynat": "Record and replay browser actions",
+    "TERMS.md'deki kullanım koşullarını okudum ve kabul ediyorum": "I have read and accept the terms of use in TERMS.md",
+    "Önce kullanım koşullarını kabul et: {file} dosyasını oku, sonra komutu --accept-terms ile çalıştır "
+    "ya da uygulamayı açıp kabul et.":
+        "Accept the terms of use first: read {file}, then run the command with --accept-terms, "
+        "or accept them in the app.",
+    "Kullanım koşulları kabul edildi (sürüm {version}): {file}": "Terms of use accepted (version {version}): {file}",
+}

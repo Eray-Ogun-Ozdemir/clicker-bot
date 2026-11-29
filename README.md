@@ -6,20 +6,20 @@
 
 <p align="center">
   Record what you do in a browser, edit it step by step and replay it as a repeatable test.<br>
-  A Python and Playwright desktop app with a Turkish interface.
+  A Python and Playwright desktop app in Turkish and English.
 </p>
 
 <p align="center">
   <img alt="Python 3" src="https://img.shields.io/badge/python-3-3776AB?logo=python&logoColor=white">
   <img alt="Playwright" src="https://img.shields.io/badge/playwright-1.65-2EAD33?logo=playwright&logoColor=white">
   <img alt="macOS and Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey">
-  <img alt="Interface in Turkish" src="https://img.shields.io/badge/interface-T%C3%BCrk%C3%A7e-c23430">
+  <img alt="Interface in Turkish and English" src="https://img.shields.io/badge/interface-T%C3%BCrk%C3%A7e%20%7C%20English-c23430">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
 
 Clicker Bot saves every flow as a local JSON file with a starting URL, a viewport and an ordered list of steps. You can record a flow in Chrome, or build one by hand. Then you can add waits and checks, run it against several sets of test data and group your flows by project.
 
-**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Appearance and mascot](#appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
+**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Language, appearance and mascot](#language-appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
 
 ## Features
 
@@ -169,7 +169,7 @@ A collection only remembers where its flows are. Removing a flow or deleting a c
 | Flows: steps, typed values, usernames, test data | The JSON file you chose | Yes. Review a file before sharing it. |
 | Passwords from **Hesap bilgileri** | macOS Keychain or Windows Credential Manager | No; the flow keeps only a reference |
 | Failure screenshots | Next to the flow, five newest kept | Images, which can show personal data |
-| Appearance setting, accepted terms version and date | `settings.json` in the app data folder | Yes |
+| Language and appearance settings, accepted terms version and date | `settings.json` in the app data folder | Yes |
 | Collections | `collections.json` in the app data folder | Yes; names and file paths only |
 
 The app data folder is `~/Library/Application Support/Clicker Bot` on macOS and `%APPDATA%\Clicker Bot` on Windows. The repository's `.gitignore` keeps `*.json` flows and `*-hata-*.png` screenshots out of commits, but keeping your flows in a folder outside the project is safest.
@@ -185,7 +185,9 @@ python recorder.py play session.json
 
 `play` runs every test scenario of a flow in turn and stops at the first one that fails. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
-## Appearance and mascot
+## Language, appearance and mascot
+
+The interface is in Turkish or English. Choose **TR** or **EN** under **Dil** (Language) in the top bar; the choice is saved in `settings.json` and applies after a restart, which the app offers to do at once. Until you choose, Clicker Bot uses English when the system language is English and Turkish otherwise. The in-browser bar, error messages, the terms window and the command line follow the same choice. For testing, `CLICKER_BOT_LANGUAGE=tr` or `CLICKER_BOT_LANGUAGE=en` overrides it. This README names buttons by their Turkish labels.
 
 Clicker Bot follows the system appearance: macOS **Açık**, **Koyu** and **Otomatik**, or the Windows app mode. If the system changes while the app is open, every window switches within a couple of seconds and keeps what you typed and any recording or playback in progress. **Görünüm** in the top bar chooses **Sistem**, **Açık** or **Koyu**; the choice is saved in `settings.json`. For testing, `CLICKER_BOT_THEME=light` or `CLICKER_BOT_THEME=dark` overrides both. Colours, fonts and button styles live in `theme.py`.
 
@@ -208,6 +210,7 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `capture.js` | Records actions in the page, including holds and drags |
 | `overlay.js` | The red frame and the in-browser control bar |
 | `theme.py` | Light and dark palettes, fonts and button styles |
+| `i18n.py`, `translations.py` | The interface language and the English text for every Turkish string |
 | `mascot.py`, `mascot/` | The llama and its poses |
 | `mac_credentials.py` | macOS Keychain access for stored passwords |
 | `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |

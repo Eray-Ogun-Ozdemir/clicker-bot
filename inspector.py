@@ -6,6 +6,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import theme
+from i18n import t
 from sidebar import ask_collection_name
 from recorder import (ACTION_LABELS, CLICK_COORDINATES, DEFAULT_TIMEOUT, MAX_HOLD, MAX_TIMEOUT, PAGE_ACTIONS,
                       delete_credentials, format_seconds, missing_credentials, origin_of, overwrite_recording,
@@ -36,11 +37,14 @@ def parse_pixels(text):
 ADD_BASICS = ("click", "input", "keydown", "select")
 ADD_INTERACTIONS = ("scroll", "hover", "hold", "dblclick", "rightclick", "press", "drag")
 ADD_CHECKS = ("wait", "sleep", "text", "url")
-ADD_LABELS = {**ACTION_LABELS, "keydown": "Enter tuşu", "text": "Metin doğrulaması", "url": "Adres doğrulaması"}
+def add_label(kind):
+    """The name of an "Adım ekle" menu entry."""
+    extra = {"keydown": "Enter tuşu", "text": "Metin doğrulaması", "url": "Adres doğrulaması"}
+    return t(extra[kind]) if kind in extra else step_label({"action": kind})
 
 
 def step_title(step):
-    return step_label(step) if step["action"] == "assert" else f"{step_label(step)} adımı"
+    return step_label(step) if step["action"] == "assert" else t("{name} adımı", name=step_label(step))
 
 
 def field_label(master, text, first=False):
@@ -54,9 +58,9 @@ def hint(master, text):
 
 
 class StepDialog(simpledialog.Dialog):
-    def __init__(self, parent, step, title="Adımı düzenle"):
+    def __init__(self, parent, step, title=None):
         self.step = step
-        super().__init__(parent, title=title)
+        super().__init__(parent, title=title or t("Adımı düzenle"))
 
     def entry(self, master, label, value, first=False, mono=False, width=58):
         field_label(master, label, first)
@@ -78,38 +82,38 @@ class StepDialog(simpledialog.Dialog):
         self.amount = self.duration = self.key = self.to = self.seconds = self.values = None
         url_check = action == "assert" and step["kind"] == "url"
         if not url_check and action != "sleep":  # these look at the page or the clock, not at an element
-            label = "Hedef (selector) · boş bırakılırsa sayfa" if action in PAGE_ACTIONS else "Hedef (selector)"
+            label = t("Hedef (selector) · boş bırakılırsa sayfa") if action in PAGE_ACTIONS else t("Hedef (selector)")
             self.selector = self.entry(master, label, step["selector"], first=True, mono=True)
         if action == "assert":
             self.expected = self.entry(
-                master, "Sayfa adresi şununla başlamalı" if url_check else "Hedefin içermesi gereken metin",
+                master, t("Sayfa adresi şununla başlamalı") if url_check else t("Hedefin içermesi gereken metin"),
                 step["expected"], first=url_check, mono=url_check)
-            hint(master, "Oynatma, sonuç tutana kadar en fazla adım zaman aşımı kadar bekler.")
+            hint(master, t("Oynatma, sonuç tutana kadar en fazla adım zaman aşımı kadar bekler."))
         elif action == "wait":
-            self.timeout = self.entry(master, "Hedef görünene kadar en fazla (sn)",
+            self.timeout = self.entry(master, t("Hedef görünene kadar en fazla (sn)"),
                                       format_seconds(step["timeout"]), width=8)
         elif action == "sleep":
-            self.seconds = self.entry(master, f"Beklenecek süre (sn, en fazla {MAX_TIMEOUT})",
+            self.seconds = self.entry(master, t("Beklenecek süre (sn, en fazla {limit})", limit=MAX_TIMEOUT),
                                       format_seconds(step["seconds"]), first=True, width=8)
-            hint(master, "Oynatma, sayfaya bakmadan bu süre kadar durur. Durdur ile hemen bitirilebilir.")
+            hint(master, t("Oynatma, sayfaya bakmadan bu süre kadar durur. Durdur ile hemen bitirilebilir."))
         elif action == "scroll":
-            self.amount = self.entry(master, "Hedef boşsa kaydırma miktarı (px)", str(step.get("amount", "")), width=8)
-            hint(master, "Hedef doluysa sayfa o öğe görünene kadar kaydırılır.\n"
-                         "Hedef boşsa sayfa bu kadar kaydırılır: aşağı için artı, yukarı için eksi.")
+            self.amount = self.entry(master, t("Hedef boşsa kaydırma miktarı (px)"), str(step.get("amount", "")), width=8)
+            hint(master, t("Hedef doluysa sayfa o öğe görünene kadar kaydırılır.\n"
+                           "Hedef boşsa sayfa bu kadar kaydırılır: aşağı için artı, yukarı için eksi."))
         elif action == "hold":
-            self.duration = self.entry(master, f"Basılı tutma süresi (sn, en fazla {MAX_HOLD})",
+            self.duration = self.entry(master, t("Basılı tutma süresi (sn, en fazla {limit})", limit=MAX_HOLD),
                                        format_seconds(step["duration"]), width=8)
         elif action == "press":
-            self.key = self.entry(master, "Tuş", step["key"], mono=True, width=24)
-            hint(master, "Örnek: Tab, Escape, ArrowDown, Backspace, Control+A, Meta+C.\n"
-                         "Hedef boşsa tuş sayfaya, doluysa o öğeye gönderilir.")
+            self.key = self.entry(master, t("Tuş"), step["key"], mono=True, width=24)
+            hint(master, t("Örnek: Tab, Escape, ArrowDown, Backspace, Control+A, Meta+C.\n"
+                           "Hedef boşsa tuş sayfaya, doluysa o öğeye gönderilir."))
         elif action == "drag":
-            self.to = self.entry(master, "Bırakılacak yer (selector)", step["to"], mono=True)
+            self.to = self.entry(master, t("Bırakılacak yer (selector)"), step["to"], mono=True)
         elif action == "select":
-            self.values = self.entry(master, "Seçilecek seçenek (value)", ", ".join(step["values"]), mono=True)
-            hint(master, "Seçeneğin görünen adı değil, value değeri. Birden fazlaysa virgülle ayır.")
+            self.values = self.entry(master, t("Seçilecek seçenek (value)"), ", ".join(step["values"]), mono=True)
+            hint(master, t("Seçeneğin görünen adı değil, value değeri. Birden fazlaysa virgülle ayır."))
         elif action == "input":
-            field_label(master, "Girilecek değer")
+            field_label(master, t("Girilecek değer"))
             outer, inner = theme.bordered(master)
             outer.pack(fill="x")
             self.value = tk.Text(inner, width=56, height=4, relief="flat", bg=theme.BG, fg=theme.INK,
@@ -119,8 +123,8 @@ class StepDialog(simpledialog.Dialog):
             self.value.pack(fill="x")
             self.value.bind("<FocusIn>", lambda _: outer.configure(bg=theme.RED))
             self.value.bind("<FocusOut>", lambda _: outer.configure(bg=theme.FIELD_BORDER))
-            hint(master, "Her test senaryosunda farklı olacaksa {{kullanici}} gibi bir değişken yaz;\n"
-                         "değerlerini Test verisi penceresinden girersin.")
+            hint(master, t("Her test senaryosunda farklı olacaksa {{kullanici}} gibi bir değişken yaz;\n"
+                           "değerlerini Test verisi penceresinden girersin."))
         self.error = tk.Label(master, bg=theme.BG, fg=theme.RED, font=theme.font(12), anchor="w")
         # Start where something is still missing: new checks and key presses come with a target filled in.
         missing = [f for f in (self.expected, self.key, self.to, self.values) if f is not None and not f.get()]
@@ -134,9 +138,9 @@ class StepDialog(simpledialog.Dialog):
     def buttonbox(self):
         box = tk.Frame(self, bg=theme.BG, padx=20, pady=16)
         box.pack(fill="x")
-        save, _ = theme.button(box, "Kaydet", self.ok, "Primary", "Medium.")
+        save, _ = theme.button(box, t("Kaydet"), self.ok, "Primary", "Medium.")
         save.pack(side="right")
-        cancel, _ = theme.button(box, "İptal", self.cancel, "Outline", "Medium.")
+        cancel, _ = theme.button(box, t("İptal"), self.cancel, "Outline", "Medium.")
         cancel.pack(side="right", padx=(0, 8))
         for field in self.fields:
             field.bind("<Return>", self.ok)
@@ -146,20 +150,20 @@ class StepDialog(simpledialog.Dialog):
         page_level = self.step["action"] in PAGE_ACTIONS
         selector = self.selector.get().strip() if self.selector is not None else None
         if self.selector is not None and not selector and not page_level:
-            return self.reject("Hedef boş bırakılamaz.", self.selector)
-        for field, message in ((self.expected, "Beklenen değer boş bırakılamaz."),
-                               (self.key, "Basılacak tuşu yaz."),
-                               (self.to, "Bırakılacak yeri yaz."),
-                               (self.values, "Seçilecek seçeneğin value değerini yaz.")):
+            return self.reject(t("Hedef boş bırakılamaz."), self.selector)
+        for field, message in ((self.expected, t("Beklenen değer boş bırakılamaz.")),
+                               (self.key, t("Basılacak tuşu yaz.")),
+                               (self.to, t("Bırakılacak yeri yaz.")),
+                               (self.values, t("Seçilecek seçeneğin value değerini yaz."))):
             if field is not None and not field.get().strip():
                 return self.reject(message, field)
         for field in (self.timeout, self.seconds):
             if field is not None and parse_seconds(field.get()) is None:
-                return self.reject(f"Süre 0 ile {MAX_TIMEOUT} sn arasında bir sayı olmalı.", field)
+                return self.reject(t("Süre 0 ile {limit} sn arasında bir sayı olmalı.", limit=MAX_TIMEOUT), field)
         if self.duration is not None and parse_seconds(self.duration.get(), MAX_HOLD) is None:
-            return self.reject(f"Süre 0 ile {MAX_HOLD} sn arasında bir sayı olmalı.", self.duration)
+            return self.reject(t("Süre 0 ile {limit} sn arasında bir sayı olmalı.", limit=MAX_HOLD), self.duration)
         if self.amount is not None and not selector and parse_pixels(self.amount.get()) is None:
-            return self.reject("Hedef yoksa sıfırdan farklı bir piksel miktarı yaz (ör. 600 veya -300).",
+            return self.reject(t("Hedef yoksa sıfırdan farklı bir piksel miktarı yaz (ör. 600 veya -300)."),
                                self.amount)
         return True
 
@@ -209,17 +213,17 @@ class TestDataDialog(simpledialog.Dialog):
     def __init__(self, parent, names, rows):
         self.names = names
         self.rows = [dict(row) for row in rows] or [{}]  # one dict per scenario, as saved
-        super().__init__(parent, title="Test verisi")
+        super().__init__(parent, title=t("Test verisi"))
 
     def body(self, master):
         self.configure(bg=theme.BG)
         master.configure(bg=theme.BG, padx=10, pady=6)
         master.pack_configure(fill="both", expand=True)
-        tk.Label(master, text="Test verisi", bg=theme.BG, fg=theme.INK, font=theme.font(17, True)).pack(anchor="w")
+        tk.Label(master, text=t("Test verisi"), bg=theme.BG, fg=theme.INK, font=theme.font(17, True)).pack(anchor="w")
         theme.divider(master, pady=(10, 12))
-        hint(master, "Her sütun bir test senaryosu, her satır akıştaki bir {{değişken}}. Oynatma, akışı her\n"
-                     "senaryo için sırayla baştan çalıştırır. Değerler kayıt dosyasında düz metin olarak\n"
-                     "saklanır; gerçek parola yazma.")
+        hint(master, t("Her sütun bir test senaryosu, her satır akıştaki bir {{değişken}}. Oynatma, akışı her\n"
+                       "senaryo için sırayla baştan çalıştırır. Değerler kayıt dosyasında düz metin olarak\n"
+                       "saklanır; gerçek parola yazma."))
         # The grid sits on a canvas so that many scenarios scroll sideways instead of widening the window.
         holder = tk.Frame(master, bg=theme.BG)
         holder.pack(fill="x", pady=(14, 0))
@@ -231,7 +235,7 @@ class TestDataDialog(simpledialog.Dialog):
         self.canvas.create_window(0, 0, window=self.grid_frame, anchor="nw")
         actions = tk.Frame(master, bg=theme.BG)
         actions.pack(fill="x", pady=(10, 0))
-        holder, self.add_button = theme.button(actions, "Senaryo ekle", self.add_case, "Outline", "Small.")
+        holder, self.add_button = theme.button(actions, t("Senaryo ekle"), self.add_case, "Outline", "Small.")
         holder.pack(side="left")
         self.error = tk.Label(master, bg=theme.BG, fg=theme.RED, font=theme.font(12), anchor="w")
         self.cells = []
@@ -252,9 +256,9 @@ class TestDataDialog(simpledialog.Dialog):
         for column, row in enumerate(self.rows, 1):
             head = tk.Frame(self.grid_frame, bg=theme.BG)
             head.grid(row=0, column=column, sticky="ew", padx=(0, 8), pady=(0, 4))
-            tk.Label(head, text=f"Senaryo {column}", bg=theme.BG, fg=theme.INK,
+            tk.Label(head, text=t("Senaryo {number}", number=column), bg=theme.BG, fg=theme.INK,
                      font=theme.font(11, True)).pack(side="left")
-            button_holder, remove = theme.button(head, "Sil", lambda i=column - 1: self.remove_case(i), "Text", "Small.")
+            button_holder, remove = theme.button(head, t("Sil"), lambda i=column - 1: self.remove_case(i), "Text", "Small.")
             button_holder.pack(side="right")
             if len(self.rows) == 1:
                 remove.state(["disabled"])
@@ -293,9 +297,9 @@ class TestDataDialog(simpledialog.Dialog):
     def buttonbox(self):
         box = tk.Frame(self, bg=theme.BG, padx=20, pady=16)
         box.pack(fill="x")
-        save, _ = theme.button(box, "Kaydet", self.ok, "Primary", "Medium.")
+        save, _ = theme.button(box, t("Kaydet"), self.ok, "Primary", "Medium.")
         save.pack(side="right")
-        cancel, _ = theme.button(box, "İptal", self.cancel, "Outline", "Medium.")
+        cancel, _ = theme.button(box, t("İptal"), self.cancel, "Outline", "Medium.")
         cancel.pack(side="right", padx=(0, 8))
         self.bind("<Escape>", self.cancel)
 
@@ -304,7 +308,7 @@ class TestDataDialog(simpledialog.Dialog):
         # A completely empty scenario is a leftover, not a test case.
         filled = [row for row in self.rows if any(row.values())]
         if not filled:
-            self.error.configure(text="⚠  En az bir senaryoya değer gir.")
+            self.error.configure(text="⚠  " + t("En az bir senaryoya değer gir."))
             self.error.pack(anchor="w", fill="x", pady=(10, 0))
             return False
         self.rows = filled
@@ -319,19 +323,19 @@ class PasswordDialog(simpledialog.Dialog):
 
     def __init__(self, parent, origin):
         self.origin = origin
-        super().__init__(parent, title="Parolayı gir")
+        super().__init__(parent, title=t("Parolayı gir"))
 
     def body(self, master):
         self.configure(bg=theme.BG)
         master.configure(bg=theme.BG, padx=10, pady=6)
         master.pack_configure(fill="both", expand=True)
-        tk.Label(master, text="Parolayı gir", bg=theme.BG, fg=theme.INK,
+        tk.Label(master, text=t("Parolayı gir"), bg=theme.BG, fg=theme.INK,
                  font=theme.font(17, True)).pack(anchor="w")
         theme.divider(master, pady=(10, 12))
-        tk.Label(master, text=f"Bu kayıt {self.origin} adresinde parola kullanıyor. Parola yalnızca bu cihazda "
-                              "saklanır, kayıt dosyasına yazılmaz.",
+        tk.Label(master, text=t("Bu kayıt {origin} adresinde parola kullanıyor. Parola yalnızca bu cihazda "
+                                "saklanır, kayıt dosyasına yazılmaz.", origin=self.origin),
                  bg=theme.BG, fg=theme.MUTED, font=theme.font(12), justify="left", wraplength=420).pack(anchor="w")
-        tk.Label(master, text="Parola", bg=theme.BG, fg=theme.INK,
+        tk.Label(master, text=t("Parola"), bg=theme.BG, fg=theme.INK,
                  font=theme.font(12, True)).pack(anchor="w", pady=(14, 6))
         holder, self.password = theme.entry(master, show="•", width=40)
         holder.pack(fill="x")
@@ -342,9 +346,9 @@ class PasswordDialog(simpledialog.Dialog):
     def buttonbox(self):
         box = tk.Frame(self, bg=theme.BG, padx=20, pady=16)
         box.pack(fill="x")
-        save, _ = theme.button(box, "Kaydet", self.ok, "Primary", "Medium.")
+        save, _ = theme.button(box, t("Kaydet"), self.ok, "Primary", "Medium.")
         save.pack(side="right")
-        cancel, _ = theme.button(box, "İptal", self.cancel, "Outline", "Medium.")
+        cancel, _ = theme.button(box, t("İptal"), self.cancel, "Outline", "Medium.")
         cancel.pack(side="right", padx=(0, 8))
         self.password.bind("<Return>", self.ok)
         self.bind("<Escape>", self.cancel)
@@ -352,7 +356,7 @@ class PasswordDialog(simpledialog.Dialog):
     def validate(self):
         if self.password.get():
             return True
-        self.error.configure(text="⚠  Parola boş bırakılamaz.")
+        self.error.configure(text="⚠  " + t("Parola boş bırakılamaz."))
         self.error.pack(anchor="w", fill="x", pady=(10, 0))
         return False
 
@@ -369,7 +373,7 @@ class RecordingInspector(tk.Toplevel):
         self.dirty = False
         self.busy = False
         self.message = ""
-        self.title(f"Kayıt adımları · {path.name}")
+        self.title(t("Kayıt adımları · {name}", name=path.name))
         self.start_replay = replay
         self.geometry("880x500")
         self.minsize(720, 380)  # wide enough for the step toolbar with room for one more button
@@ -380,13 +384,13 @@ class RecordingInspector(tk.Toplevel):
 
         header = tk.Frame(panel, bg=theme.BG)
         header.pack(fill="x")
-        tk.Label(header, text="KAYIT ADIMLARI", bg=theme.BG, fg=theme.MUTED,
+        tk.Label(header, text=t("KAYIT ADIMLARI"), bg=theme.BG, fg=theme.MUTED,
                  font=theme.font(10, True)).pack(anchor="w")
         title_row = tk.Frame(header, bg=theme.BG)
         title_row.pack(fill="x", pady=(6, 0))
         if library is not None:
             # Packed first so a long file name is the one that gets cut when the window is narrow.
-            holder, self.collection_button = theme.button(title_row, "Koleksiyon  ▾", self.show_collection_menu,
+            holder, self.collection_button = theme.button(title_row, t("Koleksiyon") + "  ▾", self.show_collection_menu,
                                                           "Outline", "Small.")
             holder.pack(side="right")
             self.collection_menu = tk.Menu(self, tearoff=False)
@@ -394,22 +398,22 @@ class RecordingInspector(tk.Toplevel):
         self.name_label.pack(side="left")
         self.count_badge = theme.badge(title_row)
         self.count_badge.pack(side="left", padx=(12, 0))
-        self.dirty_badge = theme.badge(title_row, "Kaydedilmemiş değişiklikler", active=True)
+        self.dirty_badge = theme.badge(title_row, t("Kaydedilmemiş değişiklikler"), active=True)
 
         # Playback settings saved with the recording.
         settings = tk.Frame(header, bg=theme.BG)
         settings.pack(fill="x", pady=(10, 0))
-        tk.Label(settings, text="Adım zaman aşımı (sn)", bg=theme.BG, fg=theme.MUTED,
+        tk.Label(settings, text=t("Adım zaman aşımı (sn)"), bg=theme.BG, fg=theme.MUTED,
                  font=theme.font(12)).pack(side="left", padx=(0, 8))
         holder, self.timeout_entry = theme.entry(settings, width=5, justify="right")
         holder.pack(side="left")
         self.timeout_entry.bind("<Return>", lambda _: self.apply_timeout(), add="+")
         self.timeout_entry.bind("<FocusOut>", lambda _: self.apply_timeout(), add="+")
         self.screenshot_setting = tk.BooleanVar(master=self, value=bool(data.get("failureScreenshot")))
-        self.screenshot_check = ttk.Checkbutton(settings, text="Hata olunca ekran görüntüsü kaydet",
+        self.screenshot_check = ttk.Checkbutton(settings, text=t("Hata olunca ekran görüntüsü kaydet"),
                                                 variable=self.screenshot_setting, command=self.toggle_screenshot)
         self.screenshot_check.pack(side="left", padx=(20, 0))
-        self.data_holder, self.data_button = theme.button(settings, "Test verisi", self.edit_test_data, "Text", "Small.")
+        self.data_holder, self.data_button = theme.button(settings, t("Test verisi"), self.edit_test_data, "Text", "Small.")
         self.data_holder.pack(side="right")
         theme.divider(panel, pady=(14, 14))
 
@@ -419,7 +423,7 @@ class RecordingInspector(tk.Toplevel):
         # A small requested height lets the table grow into spare room without pushing the buttons out.
         self.table = ttk.Treeview(grid, columns=columns, show="headings", selectmode="browse",
                                   style="Steps.Treeview", height=4)
-        for key, label, width in zip(columns, ("#", "İşlem", "Hedef", "Değer"), (44, 110, 380, 190)):
+        for key, label, width in zip(columns, ("#", t("İşlem"), t("Hedef"), t("Değer")), (44, 110, 380, 190)):
             self.table.heading(key, text=label, anchor="w")
             self.table.column(key, width=width, minwidth=width if key in ("number", "action") else 80,
                               stretch=key in ("selector", "value"), anchor="w")
@@ -443,7 +447,7 @@ class RecordingInspector(tk.Toplevel):
         detail_row.pack(fill="x", pady=(10, 0))
         self.screenshot = None
         self.screenshot_holder, self.screenshot_button = theme.button(
-            detail_row, "Ekran görüntüsünü aç", self.open_screenshot, "Text", "Small.")
+            detail_row, t("Ekran görüntüsünü aç"), self.open_screenshot, "Text", "Small.")
         self.detail_label = tk.Label(detail_row, bg=theme.BG, anchor="w", justify="left", wraplength=800)
         self.detail_label.pack(side="left", fill="x", expand=True)
         self.detail_label.bind("<Configure>", lambda e: self.detail_label.configure(wraplength=max(200, e.width)))
@@ -451,29 +455,30 @@ class RecordingInspector(tk.Toplevel):
         controls = tk.Frame(panel, bg=theme.BG)
         controls.pack(fill="x", pady=(12, 0))
         self.step_buttons = {}
-        for key, text, command in (("edit", "Düzenle", self.edit_step), ("up", "Yukarı", lambda: self.move_step(-1)),
-                                   ("down", "Aşağı", lambda: self.move_step(1)), ("delete", "Sil", self.delete_step)):
+        for key, text, command in (("edit", t("Düzenle"), self.edit_step), ("up", t("Yukarı"), lambda: self.move_step(-1)),
+                                   ("down", t("Aşağı"), lambda: self.move_step(1)),
+                                   ("delete", t("Sil"), self.delete_step)):
             holder, widget = theme.button(controls, text, command, "Outline", "Small.")
             holder.pack(side="left", padx=(0, 8))
             self.step_buttons[key] = widget
-        holder, self.add_button = theme.button(controls, "Adım ekle  ▾", self.show_add_menu, "Outline", "Small.")
+        holder, self.add_button = theme.button(controls, t("Adım ekle") + "  ▾", self.show_add_menu, "Outline", "Small.")
         holder.pack(side="left", padx=(8, 0))
         self.add_menu = tk.Menu(self, tearoff=False)
         for group in (ADD_BASICS, ADD_INTERACTIONS, ADD_CHECKS):
             if self.add_menu.index("end") is not None:
                 self.add_menu.add_separator()
             for kind in group:
-                self.add_menu.add_command(label=ADD_LABELS[kind], command=lambda kind=kind: self.add_step(kind))
+                self.add_menu.add_command(label=add_label(kind), command=lambda kind=kind: self.add_step(kind))
         self.edit_button, self.up_button = self.step_buttons["edit"], self.step_buttons["up"]
         self.down_button, self.delete_button = self.step_buttons["down"], self.step_buttons["delete"]
 
         footer_line = theme.divider(panel, pady=(16, 14))
         file_actions = tk.Frame(panel, bg=theme.BG)
         file_actions.pack(fill="x")
-        holder, self.play_button = theme.button(file_actions, "Bu kaydı oynat",
+        holder, self.play_button = theme.button(file_actions, t("Bu kaydı oynat"),
                                                 self.replay, "Primary", "Medium.")
         holder.pack(side="right")
-        holder, self.save_button = theme.button(file_actions, "Kopyasını kaydet", self.save_copy, "Outline", "Medium.")
+        holder, self.save_button = theme.button(file_actions, t("Kopyasını kaydet"), self.save_copy, "Outline", "Medium.")
         holder.pack(side="right", padx=(0, 8))
         # Flows built by hand are saved in place; recordings keep their original and are saved as copies.
         self.save_in_place_holder, self.save_in_place_button = theme.button(
@@ -482,9 +487,9 @@ class RecordingInspector(tk.Toplevel):
             self.save_in_place_holder.pack(side="right", padx=(0, 8))
         # Exactly one of these shows for recordings with a password step, depending on this device.
         self.forget_holder, self.forget_button = theme.button(
-            file_actions, "Parolayı cihazdan sil", self.forget_password, "Text", "Medium.")
+            file_actions, t("Parolayı cihazdan sil"), self.forget_password, "Text", "Medium.")
         self.enter_holder, self.enter_button = theme.button(
-            file_actions, "Parolayı gir", self.enter_password, "Text", "Medium.")
+            file_actions, t("Parolayı gir"), self.enter_password, "Text", "Medium.")
         self.password_missing = False
         # Pack the step table last so that, when the window is short, it shrinks and the buttons
         # below it stay visible; the parts under it are stacked from the bottom up.
@@ -532,12 +537,12 @@ class RecordingInspector(tk.Toplevel):
 
     def refresh_summary(self):
         self.name_label.configure(text=self.path.name)
-        self.count_badge.configure(text=f"{len(self.steps)} adım")
+        self.count_badge.configure(text=t("{count} adım", count=len(self.steps)))
         if self.dirty:
             self.dirty_badge.pack(side="left", padx=(8, 0))
         else:
             self.dirty_badge.pack_forget()
-        self.title(f"Kayıt adımları · {self.path.name}")
+        self.title(t("Kayıt adımları · {name}", name=self.path.name))
 
     def selection_changed(self):
         self.update_controls()
@@ -565,28 +570,30 @@ class RecordingInspector(tk.Toplevel):
         self.table.delete(*self.table.get_children())
         for index, step in enumerate(self.steps, 1):
             value = "Enter" if step["action"] == "keydown" else step.get("value", "")
-            action = ACTION_LABELS.get(step["action"], step["action"])
+            action = t(ACTION_LABELS[step["action"]]) if step["action"] in ACTION_LABELS else step["action"]
             if step["action"] == "password":
-                value = "Parola girilmemiş" if self.password_missing else "Cihazda saklanan parola"
+                value = t("Parola girilmemiş") if self.password_missing else t("Cihazda saklanan parola")
             elif step["action"] == "select":
                 value = ", ".join(step["values"])
             elif step["action"] == "wait":
-                value = f"Görünene kadar · en fazla {format_seconds(step['timeout'])} sn"
+                value = t("Görünene kadar · en fazla {seconds} sn", seconds=format_seconds(step["timeout"]))
             elif step["action"] == "assert":
-                value = f"Başlar: {step['expected']}" if step["kind"] == "url" else f"İçerir: \"{step['expected']}\""
+                value = (t("Başlar: {value}", value=step["expected"]) if step["kind"] == "url"
+                         else t("İçerir: \"{value}\"", value=step["expected"]))
             elif step["action"] == "scroll":
-                value = ("Görünene kadar" if step["selector"] else
-                         f"{'Aşağı' if step['amount'] > 0 else 'Yukarı'} {abs(step['amount'])} px")
+                value = (t("Görünene kadar") if step["selector"] else
+                         t("Aşağı {pixels} px" if step["amount"] > 0 else "Yukarı {pixels} px",
+                           pixels=abs(step["amount"])))
             elif step["action"] == "hold":
-                value = f"{format_seconds(step['duration'])} sn"
+                value = t("{seconds} sn", seconds=format_seconds(step["duration"]))
             elif step["action"] == "sleep":
-                value = f"{format_seconds(step['seconds'])} sn"
+                value = t("{seconds} sn", seconds=format_seconds(step["seconds"]))
             elif step["action"] == "press":
                 value = step["key"]
             elif step["action"] == "drag":
                 value = f"→ {step['to']}"
             if step["action"] == "assert" and step["kind"] == "url":
-                target = "Sayfa adresi"
+                target = t("Sayfa adresi")
             else:
                 target = step["selector"] or ("Sayfa" if step["action"] in PAGE_ACTIONS else "")
             self.table.insert("", "end", iid=str(index), values=(index, action, target, value))
@@ -629,7 +636,7 @@ class RecordingInspector(tk.Toplevel):
         value = parse_seconds(self.timeout_entry.get())
         if value is None:
             self.show_timeout()
-            self.show_message(f"Zaman aşımı 0 ile {MAX_TIMEOUT} sn arasında bir sayı olmalı.", error=True)
+            self.show_message(t("Zaman aşımı 0 ile {limit} sn arasında bir sayı olmalı.", limit=MAX_TIMEOUT), error=True)
         elif value != self.timeout:
             self.data["timeout"] = value
             self.changed(self.selected_index())
@@ -650,15 +657,15 @@ class RecordingInspector(tk.Toplevel):
         neighbours = self.steps[position:position + 1] or self.steps[position - 1:position]
         neighbour = neighbours[0] if neighbours else {"url": self.data["url"], "selector": ""}
         url, selector = neighbour["url"], neighbour["selector"]
-        title = "Adım ekle"
+        title = t("Adım ekle")
         if kind == "wait":
             step = {"action": "wait", "url": url, "selector": selector, "timeout": max(10, self.timeout)}
-            title = "Bekleme ekle"
+            title = t("Bekleme ekle")
         elif kind in ("text", "url"):
             # The page as a whole is a useful default: "this text appears somewhere".
             step = {"action": "assert", "kind": kind, "url": url, "selector": "" if kind == "url" else "body",
                     "expected": url if kind == "url" else ""}
-            title = "Doğrulama ekle"
+            title = t("Doğrulama ekle")
         elif kind in ("click", "keydown"):
             step = {"action": kind, "url": url, "selector": selector}
         elif kind == "input":
@@ -667,7 +674,7 @@ class RecordingInspector(tk.Toplevel):
             step = {"action": "select", "url": url, "selector": selector, "values": []}
         elif kind == "sleep":
             step = {"action": "sleep", "url": url, "selector": "", "seconds": 2}
-            title = "Bekleme ekle"
+            title = t("Bekleme ekle")
         elif kind == "scroll":
             step = {"action": "scroll", "url": url, "selector": "", "amount": 600}
         elif kind == "press":
@@ -695,24 +702,24 @@ class RecordingInspector(tk.Toplevel):
             menu.add_checkbutton(label=name, variable=var, command=lambda n=name, v=var: self.toggle_collection(n, v))
         if self.library.names():
             menu.add_separator()
-        menu.add_command(label="Yeni koleksiyon…", command=self.new_collection)
+        menu.add_command(label=t("Yeni koleksiyon…"), command=self.new_collection)
         button = self.collection_button
         menu.tk_popup(button.winfo_rootx(), button.winfo_rooty() + button.winfo_height())
 
     def toggle_collection(self, name, var):
         if var.get():
             self.library.add(name, self.path)
-            self.show_message(f"{name} koleksiyonuna eklendi.")
+            self.show_message(t("{name} koleksiyonuna eklendi.", name=name))
         else:
             self.library.remove(name, self.path)
-            self.show_message(f"{name} koleksiyonundan çıkarıldı. Kayıt dosyası duruyor.")
+            self.show_message(t("{name} koleksiyonundan çıkarıldı. Kayıt dosyası duruyor.", name=name))
 
     def new_collection(self):
         name = ask_collection_name(self, self.library)
         if name:
             self.library.add_collection(name)
             self.library.add(name, self.path)
-            self.show_message(f"{name} koleksiyonu oluşturuldu ve bu kayıt eklendi.")
+            self.show_message(t("{name} koleksiyonu oluşturuldu ve bu kayıt eklendi.", name=name))
 
     def edit_test_data(self):
         if self.busy:
@@ -720,9 +727,9 @@ class RecordingInspector(tk.Toplevel):
         names = step_variables(self.data)
         if not names:
             messagebox.showinfo(
-                "Test verisi",
-                "Bu akışta değişken yok. Bir adımın değerine {{kullanici}} gibi bir değişken yaz; "
-                "sonra her test senaryosu için değerlerini buradan gir.", parent=self)
+                t("Test verisi"),
+                t("Bu akışta değişken yok. Bir adımın değerine {{kullanici}} gibi bir değişken yaz; "
+                  "sonra her test senaryosu için değerlerini buradan gir."), parent=self)
             return
         dialog = TestDataDialog(self, names, self.data.get("testData", []))
         if dialog.result is not None and dialog.result != self.data.get("testData"):
@@ -733,11 +740,11 @@ class RecordingInspector(tk.Toplevel):
         names = step_variables(self.data)
         rows = len(self.data.get("testData", []))
         if not names:
-            text = "Test verisi"
+            text = t("Test verisi")
         elif rows:
-            text = f"Test verisi · {rows} senaryo"
+            text = t("Test verisi · {count} senaryo", count=rows)
         else:
-            text = "Test verisi · girilmedi"
+            text = t("Test verisi · girilmedi")
         self.data_button.configure(text=text)
 
     def toggle_screenshot(self):
@@ -759,7 +766,7 @@ class RecordingInspector(tk.Toplevel):
 
     def open_screenshot(self):
         if not self.screenshot or not self.screenshot.exists():
-            messagebox.showerror("Ekran görüntüsü", "Ekran görüntüsü dosyası bulunamadı.", parent=self)
+            messagebox.showerror(t("Ekran görüntüsü"), t("Ekran görüntüsü dosyası bulunamadı."), parent=self)
             return
         if sys.platform == "darwin":
             subprocess.run(["open", str(self.screenshot)], check=False)
@@ -794,17 +801,17 @@ class RecordingInspector(tk.Toplevel):
         try:
             overwrite_recording(self.path, self.data)
         except OSError as exc:
-            messagebox.showerror("Kaydet", str(exc), parent=self)
+            messagebox.showerror(t("Kaydet"), str(exc), parent=self)
             return
         self.dirty = False
-        self.show_message(f"Kaydedildi · {self.path.name}")
+        self.show_message(t("Kaydedildi · {name}", name=self.path.name))
         self.refresh_summary()
         self.update_controls()
 
     def save_copy(self):
         self.apply_timeout()
         filename = filedialog.asksaveasfilename(
-            parent=self, defaultextension=".json", filetypes=[("Bot kaydı", "*.json")],
+            parent=self, defaultextension=".json", filetypes=[(t("Bot kaydı"), "*.json")],
             initialdir=self.path.parent, initialfile=f"{self.path.stem}-edited.json")
         if not filename:
             return
@@ -812,30 +819,30 @@ class RecordingInspector(tk.Toplevel):
         try:
             save_recording(path, self.data)
         except FileExistsError:
-            messagebox.showerror("Kayıt", "Bu dosya zaten var. Yeni bir ad seç.", parent=self)
+            messagebox.showerror(t("Kayıt"), t("Bu dosya zaten var. Yeni bir ad seç."), parent=self)
             return
         except (OSError, ValueError) as exc:
-            messagebox.showerror("Kayıt", str(exc), parent=self)
+            messagebox.showerror(t("Kayıt"), str(exc), parent=self)
             return
         self.path = path
         self.dirty = False
-        self.show_message(f"Kopya kaydedildi · {path.name}")
+        self.show_message(t("Kopya kaydedildi · {name}", name=path.name))
         self.refresh_summary()
         self.update_controls()  # nothing left to save in place
 
     def forget_password(self):
         if self.busy or not messagebox.askyesno(
-                "Parolayı cihazdan sil",
-                "Bu kayıt için saklanan parola Anahtar Zinciri / Kimlik Bilgisi Yöneticisi'nden silinecek. "
-                "Bu kaydı ve kopyalarını oynatmak için parolalı adımı yeniden kaydetmen gerekecek. Devam edilsin mi?",
+                t("Parolayı cihazdan sil"),
+                t("Bu kayıt için saklanan parola Anahtar Zinciri / Kimlik Bilgisi Yöneticisi'nden silinecek. "
+                  "Bu kaydı ve kopyalarını oynatmak için parolalı adımı yeniden kaydetmen gerekecek. Devam edilsin mi?"),
                 icon="warning", parent=self):
             return
         try:
             found = delete_credentials(self.data)
         except (OSError, ValueError) as exc:
-            messagebox.showerror("Parolayı cihazdan sil", str(exc), parent=self)
+            messagebox.showerror(t("Parolayı cihazdan sil"), str(exc), parent=self)
             return
-        self.show_message("Parola cihazdan silindi." if found else "Bu kayıt için cihazda saklanan parola bulunamadı.")
+        self.show_message(t("Parola cihazdan silindi.") if found else t("Bu kayıt için cihazda saklanan parola bulunamadı."))
         self.refresh_password_state()
 
     def enter_password(self):
@@ -848,9 +855,9 @@ class RecordingInspector(tk.Toplevel):
         try:
             save_credentials(self.data, dialog.result)
         except (OSError, ValueError) as exc:
-            messagebox.showerror("Parolayı gir", str(exc), parent=self)
+            messagebox.showerror(t("Parolayı gir"), str(exc), parent=self)
             return
-        self.show_message("Parola bu cihaza kaydedildi.")
+        self.show_message(t("Parola bu cihaza kaydedildi."))
         self.refresh_password_state()
 
     def refresh_password_state(self):
@@ -871,7 +878,7 @@ class RecordingInspector(tk.Toplevel):
 
     def confirm_discard(self):
         return not self.dirty or messagebox.askyesno(
-            "Kaydedilmemiş değişiklikler", "Değişiklikleri kaydetmeden devam edilsin mi?",
+            t("Kaydedilmemiş değişiklikler"), t("Değişiklikleri kaydetmeden devam edilsin mi?"),
             parent=self if self.winfo_viewable() else self.master)
 
     def highlight(self, index):
