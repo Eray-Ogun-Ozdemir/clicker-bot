@@ -26,11 +26,11 @@ Clicker Bot saves every flow as a local JSON file with a starting URL, a viewpor
 <table>
   <tr>
     <td><img src="mascot/recording.png" alt="Llama holding a camera" width="72"></td>
-    <td><b>Record in Chrome.</b> Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go. A red frame and an in-browser bar let you finish or cancel.</td>
+    <td><b>Record in Chrome.</b> Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go, across new tabs and popups. A red frame and an in-browser bar let you finish or cancel.</td>
   </tr>
   <tr>
     <td><img src="mascot/tap.png" alt="Llama tapping its foot" width="72"></td>
-    <td><b>Edit or build by hand.</b> Inspect, reorder and edit steps, or start from an empty flow and add any of 15 kinds of steps from a menu.</td>
+    <td><b>Edit or build by hand.</b> Inspect, reorder and edit steps, or start from an empty flow and add any of 16 kinds of steps from a menu.</td>
   </tr>
   <tr>
     <td><img src="mascot/playing.png" alt="Llama holding a tablet" width="72"></td>
@@ -78,11 +78,23 @@ To build a standalone executable, run `build-windows.cmd`. It packages Chromium 
 
 1. Enter the starting URL under **Başlangıç URL’si**, including `http://` or `https://`.
 2. Leave **Hazırlama yöntemi** on **Kaydederek hazırla**, click **Kaydı başlat** (Start recording) and choose a new JSON filename.
-3. Use the page in the browser window. The recorder captures clicks, text in supported fields, dropdown selections and Enter in inputs on the main page. It also captures two gestures:
+3. Use the page in the browser window. The recorder captures clicks, text in supported fields, dropdown selections and Enter in inputs. It also captures two gestures:
    - **Hold:** keep the mouse button down on an element for at least 0.6 seconds without moving it, and a **Basılı tutma** step is saved with that duration instead of a click.
    - **Drag:** drag an element onto another one, and a **Sürükle-bırak** step is saved. This works with the browser's built-in drag and drop, with pages that move elements with the mouse (such as jQuery UI) and with lists that reorder while you drag (such as SortableJS). Selecting text is not recorded as a drag.
-4. Click **Bitir** (Finish) in the browser bar to save, or **İptal** (Cancel) to close without creating a file. Closing the tab or clicking **Kaydı bitir** in the app also saves.
-5. Click **Kayıt dosyasını oynat** (Replay recording) and choose the file. Playback opens the recorded URL, waits one to two seconds between steps and closes the browser at the end. The browser bar shows the current step. **Durdur** (Stop) in the bar, **Oynatmayı durdur** in the app, or closing the tab stops after the current step. The bar is hidden only while the mouse acts on the page, so it stays in reach during waits and checks.
+
+   Links that open a new tab and popup windows are followed too; see [New tabs and popups](#new-tabs-and-popups). Actions inside iframes are not recorded yet ([#14](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/14)).
+4. Click **Bitir** (Finish) in the browser bar to save, or **İptal** (Cancel) to close without creating a file. Closing the first tab or clicking **Kaydı bitir** in the app also saves.
+5. Click **Kayıt dosyasını oynat** (Replay recording) and choose the file. Playback opens the recorded URL, waits one to two seconds between steps and closes the browser at the end. The browser bar shows the current step. **Durdur** (Stop) in the bar, **Oynatmayı durdur** in the app, or closing the first tab stops after the current step. The bar is hidden only while the mouse acts on the page, so it stays in reach during waits and checks.
+
+### New tabs and popups
+
+When a step opens a new tab or a popup window, for example a link with `target="_blank"` or a sign-in window, the recorder follows it. Steps there are saved with the number of their tab: 1 is the tab the recording started in, and the tabs that steps open are numbered 2, 3… in the order they open. A closed tab keeps its number. The browser bar appears in every tab, so **Bitir** and **Durdur** can be used from any of them.
+
+During playback each step waits, within the step time limit, for its tab to open, then brings that tab to the front. If the tab does not open, or has already closed, the step fails with that reason. Closing a later tab, or a popup closing itself, does not end a recording or a playback.
+
+When you close a tab or popup other than the first one while recording, a **Sekmeyi kapat** (Close tab) step is saved and playback closes the same tab. A popup that closes itself after a click, such as a sign-in window, is saved the same way, because the browser does not say who closed it; if the tab has already closed by the time this step runs during playback, the step simply passes. Closing the first tab still ends the recording, so it never becomes a step.
+
+The inspector shows the tab before a step's target, such as `Sekme 2 · #name`. In flows that use more than one tab, **Düzenle** has a **Sekme** (Tab) field, and a new step starts in the tab of the step next to it.
 
 ### Account details
 
@@ -113,6 +125,7 @@ To remove a stored password, open the recording with **Kaydı incele** and choos
 | **Parola** (Password) | Fills a password from the system keychain | ✓ | |
 | **Basılı tutma** (Hold) | Holds the mouse button down on the target, up to 30 s | ✓ | ✓ |
 | **Sürükle-bırak** (Drag and drop) | Drags the target onto a second element | ✓ | ✓ |
+| **Sekmeyi kapat** (Close tab) | Closes a tab or popup opened during the flow (tab 2 or later) | ✓ | ✓ |
 | **Kaydırma** (Scroll) | Scrolls until the target is visible, or by a number of pixels (negative scrolls up) | | ✓ |
 | **Üzerine gelme** (Hover) | Moves the mouse over the target, for example to open a menu | | ✓ |
 | **Çift tıklama** / **Sağ tıklama** | Double-click or right-click the target | | ✓ |

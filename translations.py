@@ -88,6 +88,9 @@ EN = {
     "Ekran görüntüsü": "Screenshot",
     "Ekran görüntüsü dosyası bulunamadı.": "The screenshot file was not found.",
     "Sayfa adresi": "Page address",
+    "Sayfa": "Page",
+    "Sekme {tab} · {target}": "Tab {tab} · {target}",
+    "Sekme {tab}": "Tab {tab}",
     "Parola girilmemiş": "No password entered",
     "Cihazda saklanan parola": "Password stored on this device",
     "Görünene kadar · en fazla {seconds} sn": "Until visible · up to {seconds} s",
@@ -154,6 +157,14 @@ EN = {
         "If it differs between test scenarios, write a variable such as {{username}};\n"
         "you enter its values in the Test data window.",
     "Hedef boş bırakılamaz.": "The target can't be empty.",
+    "Sekme": "Tab",
+    "1, kaydın başladığı sekmedir. Adımların açtığı sekmeler ve açılır pencereler\n"
+    "açıldıkları sırayla 2, 3… diye sayılır.":
+        "1 is the tab the recording started in. Tabs and popups that steps open\n"
+        "are numbered 2, 3… in the order they open.",
+    "Sekme 1 veya daha büyük bir tam sayı olmalı.": "The tab must be a whole number of 1 or more.",
+    "İlk sekme kapatılamaz; kapatınca oynatma biter. 2 veya daha büyük bir sekme yaz.":
+        "The first tab can't be closed, because closing it ends the playback. Enter tab 2 or higher.",
     "Beklenen değer boş bırakılamaz.": "The expected value can't be empty.",
     "Basılacak tuşu yaz.": "Enter the key to press.",
     "Bırakılacak yeri yaz.": "Enter where to drop.",
@@ -228,6 +239,7 @@ EN = {
     "Sağ tıklama": "Right-click",
     "Tuşa basma": "Key press",
     "Sürükle-bırak": "Drag and drop",
+    "Sekmeyi kapat": "Close tab",
 
     # In-browser bar
     "Bitir": "Finish",
@@ -254,6 +266,8 @@ EN = {
     "Hedefle eşleşen öğe yok": "No element matches the target",
     "Sayfa yükleniyordu": "The page was loading",
     "Hedef {seconds} sn içinde hazır olmadı: {selector}": "The target was not ready within {seconds} s: {selector}",
+    "{seconds} sn içinde {tab}. sekme açılmadı.": "Tab {tab} did not open within {seconds} s.",
+    "{tab}. sekme bu adımdan önce kapandı.": "Tab {tab} closed before this step.",
     "Sayfa {seconds} sn içinde beklenen adrese geçmedi: {url}":
         "The page did not reach the expected address within {seconds} s: {url}",
     "Sürüklenecek hedef veya bırakılacak yer {seconds} sn içinde hazır olmadı: {source} → {target}":
@@ -274,6 +288,7 @@ EN = {
     "Kayıtta adım listesi bulunamadı.": "The recording has no list of steps.",
     "{index}. adım geçersiz.": "Step {index} is invalid.",
     "{index}. adımın bekleme süresi geçersiz.": "Step {index} has an invalid wait time.",
+    "{index}. adımın sekme numarası geçersiz.": "Step {index} has an invalid tab number.",
     "{index}. adımın ({name}) bilgileri eksik veya geçersiz.": "Step {index} ({name}) is missing details or invalid.",
     "{index}. adımdaki doğrulama eksik.": "The check in step {index} is incomplete.",
     "Zaman aşımı 0 ile {limit} sn arasında olmalı.": "The timeout must be between 0 and {limit} s.",

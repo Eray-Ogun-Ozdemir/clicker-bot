@@ -11,13 +11,12 @@ These are proposed improvements, ordered by the value they bring to recording, e
 | 5 | Assertions and failure details | Check expected text or a destination URL. Show expected and actual results alongside the failed step, with an optional local screenshot. | Done |
 | 6 | Recording collections | Group saved workflows by project in the sidebar and reopen a recording by name. | Done |
 | 7 | Test data variables | Supply different input values at playback time so one recording can cover multiple test cases. | Done |
-| 8 | Additional browser interactions | Extend recording and playback to dropdown selections, checkboxes and new tabs, with a round-trip test for each interaction. | Dropdowns, checkboxes, radio buttons, holds and drag and drop are recorded; scroll, hover, double-click, right-click and key presses can be added in the inspector; new tabs open ([#8](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/8)) |
+| 8 | Additional browser interactions | Extend recording and playback to dropdown selections, checkboxes and new tabs, with a round-trip test for each interaction. | Done. Dropdowns, checkboxes, radio buttons, holds, drag and drop, new tabs, popups and closing them are recorded; scroll, hover, double-click, right-click and key presses can be added in the inspector |
 
 ## Next
 
-Items 1 to 7 are done. The open work is tracked in issues:
+Items 1 to 8 are done. The open work is tracked in issues:
 
-- [#8](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/8): follow new tabs and popups during recording and playback.
 - [#11](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/11): an automated record-and-replay test suite and CI.
 - [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13): verify the Windows build and credential flow.
 - [#14](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/14): actions inside iframes.
