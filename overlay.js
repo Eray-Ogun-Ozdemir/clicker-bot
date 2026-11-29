@@ -3,6 +3,10 @@
 (() => {
   if (window !== top) return;
   const mode = window.__clickerBotMode;
+  // Labels in the app's interface language, with the Turkish ones as a fallback.
+  const text = Object.assign({recording: 'Kaydediliyor', finish: 'Bitir', cancel: 'İptal', playing: 'Oynatılıyor',
+                              stop: 'Durdur', cancelling: 'İptal ediliyor…', stopping: 'Durduruluyor…',
+                              move: 'Çubuğu diğer köşeye taşı'}, window.__clickerBotText || {});
   const host = document.createElement('clicker-bot-overlay');
   const root = host.attachShadow({mode: 'open'});
   root.innerHTML = `<style>
@@ -22,9 +26,10 @@
     button:disabled { opacity: .5; cursor: default; }
     @keyframes pulse { 50% { opacity: .35; } }
     @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
-  </style><div class="frame"></div><div class="bar" role="toolbar" aria-label="Clicker Bot"><span class="dot"></span><span class="label" title="Çubuğu diğer köşeye taşı"></span></div>`;
+  </style><div class="frame"></div><div class="bar" role="toolbar" aria-label="Clicker Bot"><span class="dot"></span><span class="label"></span></div>`;
   const bar = root.querySelector('.bar');
   const label = root.querySelector('.label');
+  label.title = text.move;
   const buttons = [];
   // The bar can cover a page control; clicking its label moves it to the other corner.
   label.addEventListener('click', () => bar.classList.toggle('left'));
@@ -34,19 +39,19 @@
     if (secondary) el.className = 'secondary';
     el.addEventListener('click', () => {
       buttons.forEach(b => { b.disabled = true; });
-      label.textContent = command === 'cancel' ? 'İptal ediliyor…' : 'Durduruluyor…';
+      label.textContent = command === 'cancel' ? text.cancelling : text.stopping;
       window.clickerBotControl(command);
     });
     buttons.push(el);
     bar.append(el);
   }
   if (mode === 'record') {
-    label.textContent = 'Kaydediliyor';
-    button('Bitir', 'finish');
-    button('İptal', 'cancel', true);
+    label.textContent = text.recording;
+    button(text.finish, 'finish');
+    button(text.cancel, 'cancel', true);
   } else {
-    label.textContent = 'Oynatılıyor';
-    button('Durdur', 'stop');
+    label.textContent = text.playing;
+    button(text.stop, 'stop');
   }
   window.__clickerBotOverlay = {
     progress: text => { label.textContent = text; },

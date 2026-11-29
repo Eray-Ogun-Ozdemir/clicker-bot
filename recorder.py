@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from i18n import t
 from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout, sync_playwright
 
 
@@ -31,8 +32,8 @@ PAGE_ACTIONS = ("scroll", "press")
 def step_label(step):
     """The Turkish name of a step, as the app, the log and the in-browser bar show it."""
     if step["action"] == "assert":
-        return "Adres doğrulaması" if step.get("kind") == "url" else "Metin doğrulaması"
-    return ACTION_LABELS.get(step["action"], step["action"])
+        return t("Adres doğrulaması") if step.get("kind") == "url" else t("Metin doğrulaması")
+    return t(ACTION_LABELS[step["action"]]) if step["action"] in ACTION_LABELS else step["action"]
 
 
 class Control:
@@ -76,7 +77,7 @@ def credential_store():
     if sys.platform == "win32":
         from keyring.backends.Windows import WinVaultKeyring
         return WindowsStore(WinVaultKeyring())
-    raise ValueError("Parola saklama macOS ve Windows üzerinde destekleniyor.")
+    raise ValueError(t("Parola saklama macOS ve Windows üzerinde destekleniyor."))
 
 
 class WindowsStore:
@@ -122,7 +123,7 @@ def save_credentials(data, password):
     """Store (or replace) the password for every password step of the recording on this device."""
     pairs = stored_credentials(data)
     if not password or not pairs:
-        raise ValueError("Kaydedilecek parola bulunamadı.")
+        raise ValueError(t("Kaydedilecek parola bulunamadı."))
     store = credential_store()
     for service, account in pairs:
         store.delete_password(service, account)
@@ -142,7 +143,7 @@ def delete_credentials(data):
 def origin_of(url):
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname:
-        raise ValueError("Parola kullanmak için HTTPS adresi gerekli.")
+        raise ValueError(t("Parola kullanmak için HTTPS adresi gerekli."))
     return "https://" + parts.netloc.lower()
 
 
@@ -158,14 +159,14 @@ def fill_password(target, origin, password):
         return true;
     }""", [origin, password])
     if not ok:
-        raise ValueError("Parola alanı veya site adresi değişti.")
+        raise ValueError(t("Parola alanı veya site adresi değişti."))
 
 
 class StepFailure(ValueError):
     """A step that ran but did not find what it expected on the page."""
 
     def __init__(self, message, expected, actual):
-        super().__init__(f"{message}\nBeklenen: {expected}\nGerçekte: {actual}")
+        super().__init__(message + "\n" + t("Beklenen: {value}", value=expected) + "\n" + t("Gerçekte: {value}", value=actual))
         self.expected, self.actual = expected, actual
 
 
@@ -185,7 +186,7 @@ def check(page, step):
     texts = [normalize(text) for text in page.locator(step["selector"]).all_inner_texts()]
     if any(expected in text for text in texts):
         return True, None
-    return False, f'"{shorten(texts[0])}"' if texts else "Hedefle eşleşen öğe yok"
+    return False, f'"{shorten(texts[0])}"' if texts else t("Hedefle eşleşen öğe yok")
 
 
 def failure_screenshot(page, file):
@@ -235,14 +236,17 @@ def play(page, step, timeout=DEFAULT_TIMEOUT, stopped=lambda: False):
     except PlaywrightTimeout:
         seconds = format_seconds(timeout)
         if step["action"] != "wait" and page.url != step["url"]:
-            raise ValueError(f"Sayfa {seconds} sn içinde beklenen adrese geçmedi: {step['url']}") from None
+            raise ValueError(t("Sayfa {seconds} sn içinde beklenen adrese geçmedi: {url}",
+                               seconds=seconds, url=step["url"])) from None
         if step["action"] == "drag":
-            raise ValueError(f"Sürüklenecek hedef veya bırakılacak yer {seconds} sn içinde hazır olmadı: "
-                             f"{step['selector']} → {step['to']}") from None
-        raise ValueError(f"Hedef {seconds} sn içinde hazır olmadı: {step['selector']}") from None
+            raise ValueError(t("Sürüklenecek hedef veya bırakılacak yer {seconds} sn içinde hazır olmadı: "
+                               "{source} → {target}", seconds=seconds, source=step["selector"],
+                               target=step["to"])) from None
+        raise ValueError(t("Hedef {seconds} sn içinde hazır olmadı: {selector}",
+                           seconds=seconds, selector=step["selector"])) from None
     except PlaywrightError as exc:
         if step["action"] == "press" and "Unknown key" in str(exc):
-            raise ValueError(f"Bilinmeyen tuş: {step['key']}") from None
+            raise ValueError(t("Bilinmeyen tuş: {key}", key=step["key"])) from None
         raise
 
 
@@ -253,7 +257,7 @@ def verify(page, step, timeout, stopped):
         try:
             passed, actual = check(page, step)
         except PlaywrightError:  # the page is navigating; look again
-            passed, actual = False, "Sayfa yükleniyordu"
+            passed, actual = False, t("Sayfa yükleniyordu")
         if passed:
             return
         if stopped() or time.monotonic() >= deadline:
@@ -264,10 +268,10 @@ def verify(page, step, timeout, stopped):
             break
     seconds = format_seconds(timeout)
     if step["kind"] == "url":
-        raise StepFailure(f"Sayfa adresi {seconds} sn içinde beklenen adrese ulaşmadı.",
-                          f"{step['expected']} ile başlayan adres", actual)
-    raise StepFailure(f"Beklenen metin {seconds} sn içinde görünmedi.",
-                      f"{step['selector']} içinde \"{step['expected']}\"", actual)
+        raise StepFailure(t("Sayfa adresi {seconds} sn içinde beklenen adrese ulaşmadı.", seconds=seconds),
+                          t("{value} ile başlayan adres", value=step["expected"]), actual)
+    raise StepFailure(t("Beklenen metin {seconds} sn içinde görünmedi.", seconds=seconds),
+                      t("{selector} içinde \"{value}\"", selector=step["selector"], value=step["expected"]), actual)
 
 
 def perform(page, step, timeout):
@@ -281,8 +285,8 @@ def perform(page, step, timeout):
         origin = origin_of(step["url"])
         password = credential_store().get_password(credential_service(step["url"]), step["credential"])
         if password is None:
-            raise ValueError("Bu kayıt için cihazda saklanan parola bulunamadı. "
-                             "Kaydı incele penceresindeki Parolayı gir ile ekleyebilirsin.")
+            raise ValueError(t("Bu kayıt için cihazda saklanan parola bulunamadı. "
+                               "Kaydı incele penceresindeki Parolayı gir ile ekleyebilirsin."))
         fill_password(target, origin, password)
     elif step["action"] == "input":
         target.fill(step["value"], timeout=timeout)
@@ -312,7 +316,7 @@ def perform(page, step, timeout):
         target.scroll_into_view_if_needed(timeout=timeout)
         box = target.bounding_box(timeout=timeout)
         if box is None:
-            raise ValueError(f"Basılı tutulacak hedef görünmüyor: {step['selector']}")
+            raise ValueError(t("Basılı tutulacak hedef görünmüyor: {selector}", selector=step["selector"]))
         page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
         page.mouse.down()
         try:
@@ -328,13 +332,13 @@ def perform(page, step, timeout):
             })
             page.mouse.click(step["x"], step["y"])
     else:
-        raise ValueError("Bilinmeyen işlem")
+        raise ValueError(t("Bilinmeyen işlem"))
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Tarayıcı hareketlerini kaydet ve oynat")
+    parser = argparse.ArgumentParser(description=t("Tarayıcı hareketlerini kaydet ve oynat"))
     parser.add_argument("--accept-terms", action="store_true",
-                        help="TERMS.md'deki kullanım koşullarını okudum ve kabul ediyorum")
+                        help=t("TERMS.md'deki kullanım koşullarını okudum ve kabul ediyorum"))
     modes = parser.add_subparsers(dest="mode", required=True)
     record = modes.add_parser("record")
     record.add_argument("url")
@@ -344,17 +348,18 @@ def main():
     import terms  # loads tkinter through theme, so only the command line pays for it here
     if not terms.accepted():
         if not args.accept_terms:
-            parser.error(f"Önce kullanım koşullarını kabul et: {terms.TERMS_FILE} dosyasını oku, sonra komutu "
-                         "--accept-terms ile çalıştır ya da uygulamayı açıp kabul et.")
+            parser.error(t("Önce kullanım koşullarını kabul et: {file} dosyasını oku, sonra komutu "
+                           "--accept-terms ile çalıştır ya da uygulamayı açıp kabul et.", file=terms.TERMS_FILE))
         terms.accept()
-        print(f"Kullanım koşulları kabul edildi (sürüm {terms.terms_version()}): {terms.TERMS_FILE}")
+        print(t("Kullanım koşulları kabul edildi (sürüm {version}): {file}", version=terms.terms_version(),
+                file=terms.TERMS_FILE))
     try:
         if args.mode == "record":
             run(args.file, args.url, console=True)
             return
         cases = playback_cases(load_recording(args.file))
         for number, data in cases:
-            caption = f"Senaryo {number}/{len(cases)}" if number else ""
+            caption = t("Senaryo {number}/{total}", number=number, total=len(cases)) if number else ""
             if caption:
                 print(f"— {caption}")
             try:
@@ -433,7 +438,7 @@ def fill_variables(data, row):
     def value_of(match):
         name = match.group(1)
         if name not in row:
-            raise ValueError(f"Test verisinde {name} değişkeninin değeri yok.")
+            raise ValueError(t("Test verisinde {name} değişkeninin değeri yok.", name=name))
         return row[name]
     for text, write in list(_texts(filled)):
         if VARIABLE.search(text):
@@ -448,13 +453,14 @@ def playback_cases(data):
         return [(None, data)]
     rows = data.get("testData") or []
     if not rows:
-        raise ValueError(f"Bu akış değişken kullanıyor ({', '.join(names)}). "
-                         "Kaydı incele penceresindeki Test verisi ile en az bir senaryo gir.")
+        raise ValueError(t("Bu akış değişken kullanıyor ({names}). "
+                           "Kaydı incele penceresindeki Test verisi ile en az bir senaryo gir.", names=", ".join(names)))
     cases = []
     for number, row in enumerate(rows, 1):
         missing = [name for name in names if name not in row]
         if missing:
-            raise ValueError(f"Test verisinin {number}. senaryosunda değer eksik: {', '.join(missing)}.")
+            raise ValueError(t("Test verisinin {number}. senaryosunda değer eksik: {names}.",
+                               number=number, names=", ".join(missing)))
         cases.append((number, fill_variables(data, row)))
     return cases
 
@@ -462,26 +468,26 @@ def playback_cases(data):
 def load_recording(file):
     data = json.loads(file.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or not isinstance(data.get("steps"), list):
-        raise ValueError("Kayıtta adım listesi bulunamadı.")
+        raise ValueError(t("Kayıtta adım listesi bulunamadı."))
     for index, step in enumerate(data["steps"], 1):
         if not isinstance(step, dict) or not all(isinstance(step.get(k), str)
                                                 for k in ("action", "selector", "url")):
-            raise ValueError(f"{index}. adım geçersiz.")
+            raise ValueError(t("{index}. adım geçersiz.", index=index))
         if "timeout" in step and not (step["action"] == "wait" and valid_timeout(step["timeout"])):
-            raise ValueError(f"{index}. adımın bekleme süresi geçersiz.")
+            raise ValueError(t("{index}. adımın bekleme süresi geçersiz.", index=index))
         if not valid_step_fields(step):
-            raise ValueError(f"{index}. adımın ({step_label(step)}) bilgileri eksik veya geçersiz.")
+            raise ValueError(t("{index}. adımın ({name}) bilgileri eksik veya geçersiz.", index=index, name=step_label(step)))
         if step["action"] == "assert" and not (
                 step.get("kind") in ("text", "url") and isinstance(step.get("expected"), str)
                 and step["expected"] and (step["kind"] == "url" or step["selector"])):
-            raise ValueError(f"{index}. adımdaki doğrulama eksik.")
+            raise ValueError(t("{index}. adımdaki doğrulama eksik.", index=index))
     if "timeout" in data and not valid_timeout(data["timeout"]):
-        raise ValueError(f"Zaman aşımı 0 ile {MAX_TIMEOUT} sn arasında olmalı.")
+        raise ValueError(t("Zaman aşımı 0 ile {limit} sn arasında olmalı.", limit=MAX_TIMEOUT))
     rows = data.get("testData", [])
     if not isinstance(rows, list) or not all(
             isinstance(row, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in row.items())
             for row in rows):
-        raise ValueError("Kayıttaki test verisi geçersiz.")
+        raise ValueError(t("Kayıttaki test verisi geçersiz."))
     return data
 
 
@@ -507,6 +513,14 @@ def save_recording(file, data):
         raise
 
 
+def overlay_text():
+    """The in-browser bar's labels in the interface language (overlay.js keeps Turkish fallbacks)."""
+    return {key: t(text) for key, text in (
+        ("recording", "Kaydediliyor"), ("finish", "Bitir"), ("cancel", "İptal"), ("playing", "Oynatılıyor"),
+        ("stop", "Durdur"), ("cancelling", "İptal ediliyor…"), ("stopping", "Durduruluyor…"),
+        ("move", "Çubuğu diğer köşeye taşı"))}
+
+
 def run(file, url_to_record=None, status=print, console=False, *, data=None, on_step=None, credentials=None,
         control=None, caption=""):
     """Record into file, or play data (or the file); a playback returns False when it was stopped.
@@ -515,13 +529,13 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
     recording = url_to_record is not None
     if recording:
         if file.exists():
-            raise ValueError("Bu kayıt adı kullanılıyor. Yeni bir dosya adı seç.")
+            raise ValueError(t("Bu kayıt adı kullanılıyor. Yeni bir dosya adı seç."))
         data = {"url": url_to_record, "steps": [], "viewport": {"width": 1280, "height": 800}}
     elif data is None:
         data = load_recording(file)
     url = urlsplit(data["url"])
     if url.scheme not in ("http", "https") or not url.hostname:
-        raise ValueError("http veya https bağlantısı gir.")
+        raise ValueError(t("http veya https bağlantısı gir."))
     control = control or Control()
     state = {"text": ""}
     with sync_playwright() as driver:
@@ -533,6 +547,7 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                             lambda source, command: control.stop(cancel=command == "cancel"))
         page.expose_function("clickerBotState", lambda: state["text"])
         page.add_init_script(script=f"window.__clickerBotMode = {json.dumps('record' if recording else 'play')};\n"
+                             + f"window.__clickerBotText = {json.dumps(overlay_text(), ensure_ascii=False)};\n"
                              + OVERLAY.read_text(encoding="utf-8"))
         if recording:
             references = {}
@@ -573,11 +588,11 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
             page.add_init_script(path=Path(__file__).with_name("capture.js"))
         page.goto(data["url"], wait_until="domcontentloaded")
         if recording:
-            status("Kayıt başladı. Bitirmek için tarayıcıdaki Bitir düğmesini kullan.")
+            status(t("Kayıt başladı. Bitirmek için tarayıcıdaki Bitir düğmesini kullan."))
             pause(page, float("inf"), control)
             browser.close()
             if control.cancelled:
-                status("Kayıt iptal edildi. Dosya oluşturulmadı.")
+                status(t("Kayıt iptal edildi. Dosya oluşturulmadı."))
                 return
             # Write the file first: a password is only stored once a recording refers to it.
             save_recording(file, data)
@@ -588,7 +603,7 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                 except Exception:
                     file.unlink(missing_ok=True)
                     raise
-            status(f'{len(data["steps"])} adım kaydedildi: {file}')
+            status(t("{count} adım kaydedildi: {file}", count=len(data["steps"]), file=file))
         else:
             total = len(data["steps"])
             for index, step in enumerate(data["steps"], 1):
@@ -598,9 +613,10 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     break
                 if on_step:
                     on_step(index)
-                state["text"] = f"{caption + ' · ' if caption else ''}{index}/{total}. adım · {step_label(step)}"
+                state["text"] = (f"{caption} · " if caption else "") + t("{index}/{total}. adım · {name}", index=index,
+                                                                          total=total, name=step_label(step))
                 overlay(page, "progress", state["text"])
-                status(f"{index}. adım: {step_label(step)}")
+                status(t("{index}. adım: {name}", index=index, name=step_label(step)))
                 # Hide the bar only while the mouse acts on the page, so it never covers the element
                 # being clicked; through waits and checks it stays up, with Durdur in reach.
                 pointer = step["action"] in POINTER_ACTIONS
@@ -621,8 +637,8 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                 on_step(None)
             stopped = control.stopped  # read before close(), whose close event also sets it
             browser.close()
-            status("Oynatma durduruldu. Tarayıcı kapatıldı." if stopped
-                   else "Oynatma tamamlandı. Tarayıcı kapatıldı.")
+            status(t("Oynatma durduruldu. Tarayıcı kapatıldı.") if stopped
+                   else t("Oynatma tamamlandı. Tarayıcı kapatıldı."))
             return not stopped
 
 

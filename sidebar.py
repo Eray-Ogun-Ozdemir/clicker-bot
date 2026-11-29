@@ -4,6 +4,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import theme
+from i18n import t
 
 
 class NameDialog(simpledialog.Dialog):
@@ -20,7 +21,7 @@ class NameDialog(simpledialog.Dialog):
         master.pack_configure(fill="both", expand=True)
         tk.Label(master, text=self.title(), bg=theme.BG, fg=theme.INK, font=theme.font(17, True)).pack(anchor="w")
         theme.divider(master, pady=(10, 12))
-        tk.Label(master, text="Koleksiyon adı", bg=theme.BG, fg=theme.INK,
+        tk.Label(master, text=t("Koleksiyon adı"), bg=theme.BG, fg=theme.INK,
                  font=theme.font(12, True)).pack(anchor="w", pady=(0, 6))
         holder, self.name = theme.entry(master, self.value, width=36)
         holder.pack(fill="x")
@@ -31,9 +32,9 @@ class NameDialog(simpledialog.Dialog):
     def buttonbox(self):
         box = tk.Frame(self, bg=theme.BG, padx=20, pady=16)
         box.pack(fill="x")
-        save, _ = theme.button(box, "Kaydet", self.ok, "Primary", "Medium.")
+        save, _ = theme.button(box, t("Kaydet"), self.ok, "Primary", "Medium.")
         save.pack(side="right")
-        cancel, _ = theme.button(box, "İptal", self.cancel, "Outline", "Medium.")
+        cancel, _ = theme.button(box, t("İptal"), self.cancel, "Outline", "Medium.")
         cancel.pack(side="right", padx=(0, 8))
         self.name.bind("<Return>", self.ok)
         self.bind("<Escape>", self.cancel)
@@ -48,10 +49,10 @@ class NameDialog(simpledialog.Dialog):
         return True
 
 
-def ask_collection_name(parent, library, title="Yeni koleksiyon", current=None):
+def ask_collection_name(parent, library, title=None, current=None):
     """The checked new name, or None when cancelled."""
     check = (lambda name: library.check_name(name, current=current))
-    return NameDialog(parent, title, check, current or "").result
+    return NameDialog(parent, title or t("Yeni koleksiyon"), check, current or "").result
 
 
 class CollectionsPanel(tk.Frame):
@@ -63,14 +64,14 @@ class CollectionsPanel(tk.Frame):
         self.items = {}  # tree item id -> (collection name, recording path or None)
         header = tk.Frame(self, bg=theme.SIDEBAR)
         header.pack(fill="x", padx=(14, 7), pady=(14, 4))
-        tk.Label(header, text="KOLEKSİYONLAR", bg=theme.SIDEBAR, fg=theme.MUTED,
+        tk.Label(header, text=t("KOLEKSİYONLAR"), bg=theme.SIDEBAR, fg=theme.MUTED,
                  font=theme.font(10, True)).pack(side="left")
         holder, self.new_button = theme.button(header, "+", self.new_collection, "Text", "Small.")
         holder.configure(bg=theme.SIDEBAR)
         holder.pack(side="right")
         self.tree = ttk.Treeview(self, show="tree", selectmode="browse", style="Sidebar.Treeview", height=7)
         self.tree.pack(fill="x", padx=(7, 7))
-        self.empty = tk.Label(self, text="Henüz koleksiyon yok.\n+ ile bir tane oluştur.", bg=theme.SIDEBAR,
+        self.empty = tk.Label(self, text=t("Henüz koleksiyon yok.\n+ ile bir tane oluştur."), bg=theme.SIDEBAR,
                               fg=theme.HINT, font=theme.font(11), justify="left")
         self.menu = tk.Menu(self, tearoff=False)
         self.tree.bind("<Double-1>", lambda e: self.activate(self.tree.identify_row(e.y)))
@@ -123,9 +124,9 @@ class CollectionsPanel(tk.Frame):
             self.tree.item(item, open=not self.tree.item(item, "open"))
             return
         if not path.is_file():
-            if messagebox.askyesno("Kayıt bulunamadı",
-                                   f"{path} artık yok; taşınmış ya da silinmiş olabilir. "
-                                   f"{name} koleksiyonundan çıkarılsın mı?", parent=self):
+            if messagebox.askyesno(t("Kayıt bulunamadı"),
+                                   t("{path} artık yok; taşınmış ya da silinmiş olabilir. "
+                                     "{name} koleksiyonundan çıkarılsın mı?", path=path, name=name), parent=self):
                 self.library.remove(name, path)
             return
         self.open_path(path, autoplay)
@@ -144,13 +145,13 @@ class CollectionsPanel(tk.Frame):
                 self.tree.see(item)
 
     def add_recordings(self, name):
-        files = filedialog.askopenfilenames(parent=self, title=f"{name} koleksiyonuna kayıt ekle",
-                                            filetypes=[("Bot kaydı", "*.json")])
+        files = filedialog.askopenfilenames(parent=self, title=t("{name} koleksiyonuna kayıt ekle", name=name),
+                                            filetypes=[(t("Bot kaydı"), "*.json")])
         for file in files:
             self.library.add(name, Path(file))
 
     def rename(self, name):
-        new_name = ask_collection_name(self, self.library, "Koleksiyonu yeniden adlandır", current=name)
+        new_name = ask_collection_name(self, self.library, t("Koleksiyonu yeniden adlandır"), current=name)
         if new_name and new_name != name:
             self.library.rename_collection(name, new_name)
 
@@ -161,8 +162,8 @@ class CollectionsPanel(tk.Frame):
         name, path = value
         if path is not None:
             self.library.remove(name, path)
-        elif messagebox.askyesno("Koleksiyonu sil",
-                                 f"{name} koleksiyonu silinecek. İçindeki kayıt dosyaları silinmez. Devam edilsin mi?",
+        elif messagebox.askyesno(t("Koleksiyonu sil"),
+                                 t("{name} koleksiyonu silinecek. İçindeki kayıt dosyaları silinmez. Devam edilsin mi?", name=name),
                                  parent=self):
             self.library.remove_collection(name)
 
@@ -175,15 +176,15 @@ class CollectionsPanel(tk.Frame):
             name, path = self.items[item]
             idle = "normal" if not self.busy() else "disabled"
             if path is not None:
-                self.menu.add_command(label="Aç", command=lambda: self.activate(item), state=idle)
-                self.menu.add_command(label="Oynat", command=lambda: self.activate(item, autoplay=True), state=idle)
+                self.menu.add_command(label=t("Aç"), command=lambda: self.activate(item), state=idle)
+                self.menu.add_command(label=t("Oynat"), command=lambda: self.activate(item, autoplay=True), state=idle)
                 self.menu.add_separator()
-                self.menu.add_command(label="Koleksiyondan çıkar", command=lambda: self.library.remove(name, path))
+                self.menu.add_command(label=t("Koleksiyondan çıkar"), command=lambda: self.library.remove(name, path))
             else:
-                self.menu.add_command(label="Kayıt ekle…", command=lambda: self.add_recordings(name))
-                self.menu.add_command(label="Yeniden adlandır…", command=lambda: self.rename(name))
+                self.menu.add_command(label=t("Kayıt ekle…"), command=lambda: self.add_recordings(name))
+                self.menu.add_command(label=t("Yeniden adlandır…"), command=lambda: self.rename(name))
                 self.menu.add_separator()
-                self.menu.add_command(label="Koleksiyonu sil", command=self.remove_selected)
+                self.menu.add_command(label=t("Koleksiyonu sil"), command=self.remove_selected)
         else:
-            self.menu.add_command(label="Yeni koleksiyon…", command=self.new_collection)
+            self.menu.add_command(label=t("Yeni koleksiyon…"), command=self.new_collection)
         self.menu.tk_popup(event.x_root, event.y_root)

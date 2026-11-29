@@ -1,19 +1,24 @@
+import os
 import queue
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from urllib.parse import urlsplit
 
+import i18n
 import terms
 import theme
+from i18n import t
 from mascot import Mascot
 from inspector import RecordingInspector
 from library import Library
 from sidebar import CollectionsPanel
 from recorder import Control, load_recording, overwrite_recording, playback_cases, run, save_recording
 
-URL_MESSAGE = "http:// veya https:// ile başlayan bir URL gir. Örnek: https://example.com"
+def url_message():
+    return t("http:// veya https:// ile başlayan bir URL gir. Örnek: https://example.com")
 
 
 def main():
@@ -37,19 +42,19 @@ def main():
     bar = tk.Frame(root, bg=theme.BAR)
     bar.pack(fill="x")
     for text, color, bold, padx in (("➤", red, False, (20, 0)), ("Clicker Bot", ink, True, (10, 0)),
-                                    ("/", theme.SLASH, False, 14), ("Çalışma alanım", muted, False, 0)):
+                                    ("/", theme.SLASH, False, 14), (t("Çalışma alanım"), muted, False, 0)):
         tk.Label(bar, text=text, bg=theme.BAR, fg=color, pady=12,
                  font=(theme.FAMILY, 12, "bold" if bold else "normal")).pack(side="left", padx=padx)
 
     # "Görünüm" segmented control: follow the system, or keep the app light or dark.
     appearance = tk.Frame(bar, bg=theme.BAR)
-    appearance.pack(side="right", padx=16)
-    tk.Label(appearance, text="Görünüm", bg=theme.BAR, fg=muted,
+    appearance.pack(side="right", padx=(16, 16))
+    tk.Label(appearance, text=t("Görünüm"), bg=theme.BAR, fg=muted,
              font=(theme.FAMILY, 11)).pack(side="left", padx=(0, 8))
     segment_box, segments = theme.bordered(appearance, theme.BORDER, theme.BAR)
     segment_box.pack(side="left")
     appearance_options = {}
-    for value, text in (("system", "Sistem"), ("light", "Açık"), ("dark", "Koyu")):
+    for value, text in (("system", t("Sistem")), ("light", t("Açık")), ("dark", t("Koyu"))):
         option = tk.Label(segments, text=text, padx=10, pady=3, cursor="hand2", takefocus=1,
                           highlightthickness=1, highlightbackground=theme.BAR, highlightcolor=theme.RED)
         option.pack(side="left")
@@ -65,18 +70,69 @@ def main():
                              font=(theme.FAMILY, 11, "bold" if chosen else "normal"))
     paint_appearance()
     theme.on_palette_change(paint_appearance)
+
+    # "Dil" segmented control: the choice is saved at once and applies after a restart.
+    language_box = tk.Frame(bar, bg=theme.BAR)
+    language_box.pack(side="right")
+    tk.Label(language_box, text=t("Dil"), bg=theme.BAR, fg=muted,
+             font=(theme.FAMILY, 11)).pack(side="left", padx=(0, 8))
+    segment_box, segments = theme.bordered(language_box, theme.BORDER, theme.BAR)
+    segment_box.pack(side="left")
+    language_options = {}
+    for code in i18n.LANGUAGES:
+        option = tk.Label(segments, text=code.upper(), padx=10, pady=3, cursor="hand2", takefocus=1,
+                          highlightthickness=1, highlightbackground=theme.BAR, highlightcolor=theme.RED)
+        option.pack(side="left")
+        for event in ("<Button-1>", "<Return>", "<space>"):
+            option.bind(event, lambda _, c=code: choose_language(c))
+        language_options[code] = option
+
+    def paint_language():
+        chosen_code = i18n.saved_language() or i18n.language()
+        for code, option in language_options.items():
+            chosen = code == chosen_code
+            option.configure(bg=theme.SELECTED if chosen else theme.BAR, fg=theme.RED if chosen else theme.MUTED,
+                             highlightbackground=theme.SELECTED if chosen else theme.BAR,
+                             font=(theme.FAMILY, 11, "bold" if chosen else "normal"))
+    paint_language()
+    theme.on_palette_change(paint_language)
+
+    def choose_language(code):
+        if code == (i18n.saved_language() or i18n.language()):
+            return
+        i18n.set_language(code)
+        paint_language()
+        if code == i18n.language():
+            return  # back to the language already on screen
+        # Shown in both languages: the person may not read the one on screen.
+        if busy:
+            messagebox.showinfo("Clicker Bot", "Dil, uygulama yeniden başlatılınca değişecek.\n"
+                                               "The language changes when the app restarts.")
+            return
+        if messagebox.askyesno("Clicker Bot", "Dil, uygulama yeniden başlatılınca değişecek. Şimdi yeniden "
+                                              "başlatılsın mı?\n\nThe language changes when the app restarts. "
+                                              "Restart now?"):
+            restart()
+
+    def restart():
+        if inspector is not None and not inspector.confirm_discard():
+            return
+        root.destroy()
+        if getattr(sys, "frozen", False):  # the packaged Windows app
+            os.execv(sys.executable, [sys.executable, *sys.argv[1:]])
+        os.execv(sys.executable, [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]])
     tk.Frame(root, bg=theme.BORDER, height=1).pack(fill="x")
     body = tk.Frame(root, bg=white)
     body.pack(fill="both", expand=True)
     sidebar = tk.Frame(body, bg=theme.SIDEBAR, width=190)
     sidebar.pack(side="left", fill="y")
     sidebar.pack_propagate(False)
-    tk.Label(sidebar, text="ÇALIŞMA ALANI", bg=theme.SIDEBAR, fg=muted,
+    tk.Label(sidebar, text=t("ÇALIŞMA ALANI"), bg=theme.SIDEBAR, fg=muted,
              font=(theme.FAMILY, 10, "bold"), padx=14, pady=18).pack(anchor="w")
     selected = tk.Frame(sidebar, bg=theme.SELECTED)
     selected.pack(fill="x")
     tk.Frame(selected, bg=red, width=3).pack(side="left", fill="y")
-    tk.Label(selected, text="◍   Tarayıcı otomasyonu", bg=theme.SELECTED, fg=ink,
+    tk.Label(selected, text="◍   " + t("Tarayıcı otomasyonu"), bg=theme.SELECTED, fg=ink,
              anchor="w", padx=12, pady=11).pack(side="left", fill="x", expand=True)
     library = Library()
     # open_path and busy are defined further down; the panel only calls them after start-up.
@@ -92,7 +148,7 @@ def main():
 
     title = ttk.Frame(header)
     title.pack(side="left")
-    ttk.Label(title, text="➤   MASAÜSTÜ YARDIMCISI", foreground=muted,
+    ttk.Label(title, text="➤   " + t("MASAÜSTÜ YARDIMCISI"), foreground=muted,
               font=(theme.FAMILY, 10, "bold")).pack(anchor="w")
     ttk.Label(title, text="Clicker Bot", font=(theme.FAMILY, 38, "bold")).pack(anchor="w", pady=8)
     tk.Frame(title, width=34, height=3, bg=red).pack(anchor="w")
@@ -107,7 +163,7 @@ def main():
         badge.create_text(13, 13, text=number, fill=muted, font=(theme.FAMILY, 10))
         ttk.Label(row, text=title, font=(theme.FAMILY, 15, "bold")).pack(side="left", padx=8)
 
-    section("01", "Başlangıç URL’si")
+    section("01", t("Başlangıç URL’si"))
     # A 1px frame around a white box: Tk on macOS does not draw highlight borders reliably.
     field = tk.Frame(panel, bg=theme.FIELD_BORDER)
     field.pack(fill="x", pady=(12, 0))
@@ -152,19 +208,19 @@ def main():
     def leave_url(_):
         address = address_text.get().strip()
         if address and not valid_url(address):
-            show_url_error(URL_MESSAGE)
+            show_url_error(url_message())
         elif not url_error.winfo_ismapped():
             field.configure(bg=theme.FIELD_BORDER)
     url.bind("<FocusIn>", lambda _: field.configure(bg=theme.RED))
     url.bind("<FocusOut>", leave_url)
     url.focus_set()
     ttk.Frame(panel, height=18).pack()
-    section("02", "Hazırlama yöntemi")
+    section("02", t("Hazırlama yöntemi"))
     modes = ttk.Frame(panel)
     modes.pack(fill="x", pady=(10, 0))
     mode = tk.StringVar(value="record")  # "record": record in the browser; "manual": build steps by hand
     mode_cards = {}
-    for column, (value, text) in enumerate((("record", "Kaydederek hazırla"), ("manual", "Manuel hazırla"))):
+    for column, (value, text) in enumerate((("record", t("Kaydederek hazırla")), ("manual", t("Manuel hazırla")))):
         modes.columnconfigure(column, weight=1, uniform="cards")
         card = tk.Frame(modes)
         card.grid(row=0, column=column, sticky="ew", padx=(0, 7) if column == 0 else (7, 0))
@@ -185,11 +241,11 @@ def main():
     paint_modes()
     theme.on_palette_change(paint_modes)
     ttk.Frame(panel, height=14).pack()
-    section("03", "Hesap bilgileri · isteğe bağlı")
+    section("03", t("Hesap bilgileri · isteğe bağlı"))
     account = ttk.Frame(panel)
     account.pack(fill="x", pady=(6, 0))
     fields = []
-    for column, label in enumerate(("Kullanıcı adı / e-posta", "Parola")):
+    for column, label in enumerate((t("Kullanıcı adı / e-posta"), t("Parola"))):
         account.columnconfigure(column, weight=1, uniform="account")
         ttk.Label(account, text=label).grid(row=0, column=column, sticky="w", pady=(0, 5))
         holder, entry = theme.entry(account, show="•" if column else "")
@@ -197,7 +253,7 @@ def main():
         fields.append(entry)
 
     def start_label():
-        return "Akışı oluştur" if mode.get() == "manual" else "Kaydı başlat"
+        return t("Akışı oluştur") if mode.get() == "manual" else t("Kaydı başlat")
 
     def account_state():
         # A manual flow has no login to record, so the account fields only apply to recording.
@@ -211,7 +267,8 @@ def main():
         buttons[0].configure(text=start_label())
         for field_entry in fields:
             field_entry.configure(state=account_state())
-    status = tk.StringVar(value="Hazır")
+    READY, FAILED = t("Hazır"), t("Hata")  # the status badge compares its text with these
+    status = tk.StringVar(value=READY)
     events = queue.Queue()
     busy = False
 
@@ -227,10 +284,10 @@ def main():
             user_stop.set()
             control.stop()
             buttons[0].state(["disabled"])
-            log("Durduruluyor…")
+            log(t("Durduruluyor…"))
 
     def open_recording(autoplay):
-        filename = filedialog.askopenfilename(filetypes=[("Bot kaydı", "*.json")])
+        filename = filedialog.askopenfilename(filetypes=[(t("Bot kaydı"), "*.json")])
         if filename:
             open_path(Path(filename), autoplay)
 
@@ -242,7 +299,7 @@ def main():
         name = collections_panel.selected_collection()
         if name and path.is_file():
             library.add(name, path)
-            log(f"{name} koleksiyonuna eklendi: {path.stem}")
+            log(t("{name} koleksiyonuna eklendi: {stem}", name=name, stem=path.stem))
 
     def open_path(path, autoplay):
         nonlocal inspector
@@ -258,7 +315,7 @@ def main():
         try:
             data = load_recording(path)
         except (OSError, ValueError) as exc:
-            messagebox.showerror("Kayıt", str(exc))
+            messagebox.showerror(t("Kayıt"), str(exc))
             return
         if inspector:
             if not inspector.confirm_discard():
@@ -282,13 +339,13 @@ def main():
         address = url.get().strip()
         if not valid_url(address):
             mascot.move("fail")
-            status.set("Hata")
-            show_url_error(URL_MESSAGE)
+            status.set(FAILED)
+            show_url_error(url_message())
             url.focus_set()
             return
         if inspector and not inspector.confirm_discard():
             return
-        filename = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("Bot kaydı", "*.json")])
+        filename = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[(t("Bot kaydı"), "*.json")])
         if not filename:
             return
         path = Path(filename)
@@ -297,14 +354,14 @@ def main():
             # The save dialog has already asked before replacing an existing file.
             (overwrite_recording if path.exists() else save_recording)(path, data)
         except OSError as exc:
-            messagebox.showerror("Akış", str(exc))
+            messagebox.showerror(t("Akış"), str(exc))
             return
         if inspector:
             inspector.destroy()
         inspector = new_inspector(path, data)
         collect(path)
-        inspector.show_message("Boş akış oluşturuldu. İlk adımı Adım ekle ile ekle.")
-        log(f"Yeni akış oluşturuldu: {path.name}")
+        inspector.show_message(t("Boş akış oluşturuldu. İlk adımı Adım ekle ile ekle."))
+        log(t("Yeni akış oluşturuldu: {name}", name=path.name))
 
     def start(recording, path=None, data=None):
         nonlocal busy, active_step, control, recorded
@@ -314,14 +371,14 @@ def main():
         if recording:
             if not valid_url(address):
                 mascot.move("fail")
-                status.set("Hata")
-                show_url_error(URL_MESSAGE)
+                status.set(FAILED)
+                show_url_error(url_message())
                 url.focus_set()
                 return
             if any(field.get() for field in fields) and urlsplit(address).scheme != "https":
-                show_url_error("Hesap bilgileri için HTTPS adresi gir.")
+                show_url_error(t("Hesap bilgileri için HTTPS adresi gir."))
                 return
-            path = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("Bot kaydı", "*.json")])
+            path = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[(t("Bot kaydı"), "*.json")])
             if not path:
                 return
         credentials = dict(zip(("username", "password"), (field.get() for field in fields))) if recording else {}
@@ -354,11 +411,11 @@ def main():
         user_stop.clear()
         control = Control()
         mascot.move("recording" if recording else "playing")
-        buttons[0].configure(text="■   Kaydı bitir" if recording else "■   Oynatmayı durdur")
+        buttons[0].configure(text="■   " + (t("Kaydı bitir") if recording else t("Oynatmayı durdur")))
         for button in buttons[1:]:
             button.state(["disabled"])
-        status.set("Kaydediliyor" if recording else "Oynatılıyor")
-        log("Tarayıcı açılıyor…")
+        status.set(t("Kaydediliyor") if recording else t("Oynatılıyor"))
+        log(t("Tarayıcı açılıyor…"))
 
         def worker():
             nonlocal control
@@ -379,7 +436,7 @@ def main():
                         break
                     if number > 1:
                         control = Control()  # each run's closing browser stops its own control
-                    caption = f"Senaryo {number}/{len(cases)}"
+                    caption = t("Senaryo {number}/{total}", number=number, total=len(cases))
                     report(f"— {caption}")
                     last["step"] = None
                     try:
@@ -411,9 +468,9 @@ def main():
                 url.configure(state="normal")
                 if inspector:
                     inspector.set_busy(False)
-                if status.get() != "Hata":
+                if status.get() != FAILED:
                     mascot.move("idle")
-                    status.set("Hazır")
+                    status.set(READY)
                 buttons[0].configure(text=start_label())
                 for button in buttons:
                     button.state(["!disabled"])
@@ -423,7 +480,8 @@ def main():
                     inspector.highlight(value)
             elif kind == "case_failed":
                 caption, step, message, screenshot = value
-                where = f"{caption} · {step}. adımda hata" if step else f"{caption} · hata"
+                where = (t("{caption} · {step}. adımda hata", caption=caption, step=step) if step
+                         else t("{caption} · hata", caption=caption))
                 if inspector:
                     if step:
                         inspector.highlight(step)
@@ -435,29 +493,29 @@ def main():
             elif kind == "summary":
                 total, failed, stopped = value
                 if stopped:
-                    log("Oynatma durduruldu; kalan senaryolar çalıştırılmadı.")
+                    log(t("Oynatma durduruldu; kalan senaryolar çalıştırılmadı."))
                 elif failed:
-                    status.set("Hata")
+                    status.set(FAILED)
                     if inspector and failed[-1][1]:
                         inspector.highlight(failed[-1][1])  # later rows moved the selection on
-                    message = (f"{total} senaryodan {total - len(failed)} tanesi geçti. "
-                               f"Başarısız senaryolar: {', '.join(str(n) for n, _ in failed)}.\n\n"
-                               "Son hatanın ayrıntısı Kayıt adımları penceresinde.")
+                    message = t("{total} senaryodan {passed} tanesi geçti. Başarısız senaryolar: {failed}.\n\n"
+                                "Son hatanın ayrıntısı Kayıt adımları penceresinde.",
+                                total=total, passed=total - len(failed), failed=", ".join(str(n) for n, _ in failed))
                     log(message)
                     messagebox.showerror("Clicker Bot", message)
                 else:
-                    log(f"{total} senaryonun hepsi geçti.")
+                    log(t("{total} senaryonun hepsi geçti.", total=total))
             elif kind == "error":
                 message, screenshot = value
                 if active_step is not None:
                     inspector.highlight(active_step)
-                    inspector.show_message(f"{active_step}. adımda hata · {message}", error=True)
+                    inspector.show_message(t("{step}. adımda hata · {message}", step=active_step, message=message), error=True)
                     inspector.show_screenshot(screenshot)
                     inspector.deiconify()
                 if screenshot:
-                    message += f"\n\nEkran görüntüsü kaydedildi: {screenshot.name}"
+                    message += "\n\n" + t("Ekran görüntüsü kaydedildi: {name}", name=screenshot.name)
                 mascot.move("fail")
-                status.set("Hata")
+                status.set(FAILED)
                 log(message)
                 messagebox.showerror("Clicker Bot", message)
             else:
@@ -466,10 +524,10 @@ def main():
 
     actions = ttk.Frame(panel)
     actions.pack(fill="x", pady=(20, 0))
-    buttons = [ttk.Button(actions, style="Primary.TButton", text="Kaydı başlat", command=lambda: primary_action()),
-               ttk.Button(tk.Frame(actions, bg=theme.BORDER), style="Outline.TButton", text="Kayıt dosyasını oynat",
+    buttons = [ttk.Button(actions, style="Primary.TButton", text=t("Kaydı başlat"), command=lambda: primary_action()),
+               ttk.Button(tk.Frame(actions, bg=theme.BORDER), style="Outline.TButton", text=t("Kayıt dosyasını oynat"),
                           command=lambda: open_recording(True)),
-               ttk.Button(actions, style="Text.TButton", text="Kaydı incele", command=lambda: open_recording(False))]
+               ttk.Button(actions, style="Text.TButton", text=t("Kaydı incele"), command=lambda: open_recording(False))]
     actions.rowconfigure(0, minsize=48)
     for col, button in enumerate(buttons):
         actions.columnconfigure(col * 2, weight=1, uniform="actions")
@@ -482,12 +540,12 @@ def main():
             actions.columnconfigure(col * 2 + 1, minsize=14)
     journal = tk.Frame(sidebar, bg=white, highlightbackground=theme.BORDER, highlightthickness=1)
     journal.pack(fill="both", expand=True, padx=7, pady=16)
-    tk.Label(journal, text="∿    İşlem günlüğü", bg=theme.MUTED_SURFACE, fg=ink,
+    tk.Label(journal, text="∿    " + t("İşlem günlüğü"), bg=theme.MUTED_SURFACE, fg=ink,
              anchor="w", padx=14, pady=8).pack(fill="x")
     history = tk.Text(journal, height=3, width=1, bg=white, fg=ink, wrap="word",
                       relief="flat", highlightthickness=0, padx=12, pady=8, state="disabled")
     history.pack(fill="both", expand=True)
-    empty = tk.Label(history, text="Henüz bir işlem yok.", bg=white, fg=muted)
+    empty = tk.Label(history, text=t("Henüz bir işlem yok."), bg=white, fg=muted)
     empty.place(relx=.5, rely=.5, anchor="center")
 
     def log(message):
@@ -501,14 +559,14 @@ def main():
     tk.Frame(panel, height=1, bg=theme.BORDER).pack(fill="x")
     footer = ttk.Frame(panel)
     footer.pack(fill="x", pady=(10, 0))
-    ttk.Label(footer, text="Durum", foreground=muted).pack(side="left")
+    ttk.Label(footer, text=t("Durum"), foreground=muted).pack(side="left")
     badge = tk.Label(footer, padx=8, pady=3)
     badge.pack(side="left", padx=8)
-    holder, _ = theme.button(footer, "Kullanım koşulları", lambda: terms.show_terms(root), "Text", "Small.")
+    holder, _ = theme.button(footer, t("Kullanım koşulları"), lambda: terms.show_terms(root), "Text", "Small.")
     holder.pack(side="right")
 
     def paint_status(*_):
-        ready = status.get() == "Hazır"
+        ready = status.get() == READY
         badge.configure(text="● " + status.get(), bg=theme.SUCCESS_SURFACE if ready else theme.SELECTED,
                         fg=theme.SUCCESS if ready else theme.RED)
     status.trace_add("write", paint_status)
@@ -516,7 +574,7 @@ def main():
 
     def close():
         if busy:
-            messagebox.showinfo("Clicker Bot", "Önce tarayıcıdaki Bitir veya Durdur düğmesini kullan.")
+            messagebox.showinfo("Clicker Bot", t("Önce tarayıcıdaki Bitir veya Durdur düğmesini kullan."))
         elif inspector is None or inspector.confirm_discard():
             root.destroy()
     root.protocol("WM_DELETE_WINDOW", close)

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import theme
+from i18n import t
 
 MAX_NAME = 40
 # Python lower-cases "İ" to "i" plus a combining dot, so Turkish i/ı/İ/I are folded by hand.
@@ -64,7 +65,7 @@ class Library:
         for collection in self.collections:
             if collection["name"] == name:
                 return collection
-        raise ValueError(f"{name} adında bir koleksiyon yok.")
+        raise ValueError(t("{name} adında bir koleksiyon yok.", name=name))
 
     def recordings(self, name):
         return [Path(r) for r in self.find(name)["recordings"]]
@@ -78,11 +79,11 @@ class Library:
     def check_name(self, name, current=None):
         name = " ".join(name.split())
         if not name:
-            raise ValueError("Koleksiyon adı boş olamaz.")
+            raise ValueError(t("Koleksiyon adı boş olamaz."))
         if len(name) > MAX_NAME:
-            raise ValueError(f"Koleksiyon adı en fazla {MAX_NAME} karakter olabilir.")
+            raise ValueError(t("Koleksiyon adı en fazla {limit} karakter olabilir.", limit=MAX_NAME))
         if not (current and same_name(name, current)) and any(same_name(name, n) for n in self.names()):
-            raise ValueError(f"{name} adında bir koleksiyon zaten var.")
+            raise ValueError(t("{name} adında bir koleksiyon zaten var.", name=name))
         return name
 
     def add_collection(self, name):
