@@ -24,7 +24,8 @@ KEEP_SCREENSHOTS = 5  # failure screenshots kept per recording
 ACTION_LABELS = {"click": "Tıklama", "input": "Yazı", "select": "Liste seçimi", "keydown": "Enter",
                  "password": "Parola", "wait": "Bekleme", "sleep": "Sabit bekleme", "assert": "Doğrulama", "scroll": "Kaydırma",
                  "hover": "Üzerine gelme", "hold": "Basılı tutma", "dblclick": "Çift tıklama",
-                 "rightclick": "Sağ tıklama", "press": "Tuşa basma", "drag": "Sürükle-bırak"}
+                 "rightclick": "Sağ tıklama", "press": "Tuşa basma", "drag": "Sürükle-bırak",
+                 "close": "Sekmeyi kapat"}
 # Steps that may leave the selector empty to act on the page as a whole.
 PAGE_ACTIONS = ("scroll", "press")
 
@@ -221,7 +222,55 @@ def format_seconds(value):
     return f"{value:g}"
 
 
+def step_tab(step):
+    """The browser tab a step acts in, counted from 1 in the order the tabs opened; 1 when not set."""
+    return step.get("tab", 1)
+
+
+def valid_tab(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
+class Tabs:
+    """The pages of one browser context in the order they opened; closed ones keep their number."""
+
+    def __init__(self, context):
+        self.pages = []
+        context.on("page", lambda page: self.pages.append(page))
+
+    @property
+    def first(self):
+        return self.pages[0]
+
+    def number(self, page):
+        return self.pages.index(page) + 1
+
+    def get(self, number, timeout, stopped=lambda: False, closed_ok=False):
+        """The page of tab number, waiting up to timeout seconds for a tab a click is still opening.
+
+        With closed_ok a tab that has already closed is returned as it is, instead of failing."""
+        deadline = time.monotonic() + timeout
+        while len(self.pages) < number:
+            if stopped() or time.monotonic() >= deadline:
+                raise ValueError(t("{seconds} sn içinde {tab}. sekme açılmadı.", tab=number,
+                                   seconds=format_seconds(timeout)))
+            self.first.wait_for_timeout(100)
+        page = self.pages[number - 1]
+        if page.is_closed() and closed_ok:
+            return page
+        if page.is_closed():
+            raise ValueError(t("{tab}. sekme bu adımdan önce kapandı.", tab=number))
+        if number > 1 or len(self.pages) > 1:
+            page.bring_to_front()
+        return page
+
+
 def play(page, step, timeout=DEFAULT_TIMEOUT, stopped=lambda: False):
+    if step["action"] == "close":
+        # A popup often closes itself after a click; then there is nothing left to close.
+        if not page.is_closed():
+            page.close()
+        return
     if step["action"] == "sleep":
         # Wait in short slices so Durdur ends it at once.
         end = time.monotonic() + step["seconds"]
@@ -396,6 +445,8 @@ def valid_step_fields(step):
         return isinstance(step.get("to"), str) and bool(step["to"].strip())
     if action == "sleep":
         return valid_timeout(step.get("seconds"))
+    if action == "close":  # closing the first tab would end the playback
+        return valid_tab(step.get("tab")) and step["tab"] > 1
     if action == "hold":
         duration = step.get("duration")
         return isinstance(duration, (int, float)) and not isinstance(duration, bool) and 0 < duration <= MAX_HOLD
@@ -473,6 +524,8 @@ def load_recording(file):
         if not isinstance(step, dict) or not all(isinstance(step.get(k), str)
                                                 for k in ("action", "selector", "url")):
             raise ValueError(t("{index}. adım geçersiz.", index=index))
+        if "tab" in step and not valid_tab(step["tab"]):
+            raise ValueError(t("{index}. adımın sekme numarası geçersiz.", index=index))
         if "timeout" in step and not (step["action"] == "wait" and valid_timeout(step["timeout"])):
             raise ValueError(t("{index}. adımın bekleme süresi geçersiz.", index=index))
         if not valid_step_fields(step):
@@ -541,55 +594,76 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
     with sync_playwright() as driver:
         channel = "chrome" if sys.platform == "darwin" else None
         browser = driver.chromium.launch(channel=channel, headless=False)
-        page = browser.new_page(viewport=data["viewport"])
-        page.on("close", lambda _: control.stop())
-        page.expose_binding("clickerBotControl",
-                            lambda source, command: control.stop(cancel=command == "cancel"))
-        page.expose_function("clickerBotState", lambda: state["text"])
-        page.add_init_script(script=f"window.__clickerBotMode = {json.dumps('record' if recording else 'play')};\n"
-                             + f"window.__clickerBotText = {json.dumps(overlay_text(), ensure_ascii=False)};\n"
-                             + OVERLAY.read_text(encoding="utf-8"))
+        # One context, so tabs and popups that a page opens get the bar, the bindings and the recorder too.
+        context = browser.new_context(viewport=data["viewport"])
+        tabs = Tabs(context)
+        context.expose_binding("clickerBotControl",
+                               lambda source, command: control.stop(cancel=command == "cancel"))
+        context.expose_function("clickerBotState", lambda: state["text"])
+        context.add_init_script(script=f"window.__clickerBotMode = {json.dumps('record' if recording else 'play')};\n"
+                                + f"window.__clickerBotText = {json.dumps(overlay_text(), ensure_ascii=False)};\n"
+                                + OVERLAY.read_text(encoding="utf-8"))
+        page = context.new_page()
+        page.on("close", lambda _: control.stop())  # closing the first tab ends it; other tabs may close
         if recording:
             references = {}
+
+            def closed(tab):
+                # Browser.close() at the end closes every tab too; only closes before that are steps.
+                if not control.stopped and tabs.number(tab) > 1:
+                    data["steps"].append(dict(action="close", url=tab.url, selector="", tab=tabs.number(tab)))
+
+            context.on("page", lambda tab: tab.on("close", lambda _: closed(tab)))
             def capture(source, step):
-                if source["frame"] != page.main_frame:
+                tab = source["page"]
+                if source["frame"] != tab.main_frame:
                     return
+                if tabs.number(tab) > 1:
+                    step["tab"] = tabs.number(tab)
                 steps = data["steps"]
                 if step["action"] == "accountFocus":
                     kind = step.get("kind")
                     if not credentials or not credentials.get(kind) or kind not in ("username", "password"):
                         return
-                    if page.url != step["url"] or urlsplit(page.url).scheme != "https" or origin_of(page.url) != origin_of(url_to_record):
+                    if tab.url != step["url"] or urlsplit(tab.url).scheme != "https" or origin_of(tab.url) != origin_of(url_to_record):
                         return
-                    target = page.locator(step["selector"])
+                    target = tab.locator(step["selector"])
                     if not target.evaluate("el => el === document.activeElement"):
                         return
                     if kind == "password":
-                        fill_password(target, origin_of(page.url), credentials[kind])
+                        fill_password(target, origin_of(tab.url), credentials[kind])
                         reference = references.setdefault(kind, str(uuid.uuid4()))
-                        steps.append(dict(action=kind, url=step["url"], selector=step["selector"], credential=reference))
+                        steps.append(with_tab(dict(action=kind, url=step["url"], selector=step["selector"],
+                                                   credential=reference), step))
                     else:
                         target.fill(credentials[kind], timeout=3000)
                         # fill() also fires an input event that capture.js may report first; merge with it.
-                        add(dict(action="input", url=step["url"], selector=step["selector"], value=credentials[kind]))
+                        add(with_tab(dict(action="input", url=step["url"], selector=step["selector"],
+                                          value=credentials[kind]), step))
                     return
                 add(step)
+
+            def with_tab(new, source):
+                if "tab" in source:
+                    new["tab"] = source["tab"]
+                return new
 
             def add(step):
                 steps = data["steps"]
                 if step["action"] == "input" and steps and all(
-                    steps[-1].get(k) == step[k] for k in ("action", "url", "selector")
+                    steps[-1].get(k) == step.get(k) for k in ("action", "url", "selector", "tab")
                 ):
                     steps[-1] = step
                 else:
                     steps.append(step)
 
-            page.expose_binding("recordAction", capture)
-            page.add_init_script(path=Path(__file__).with_name("capture.js"))
+            context.expose_binding("recordAction", capture)
+            context.add_init_script(path=Path(__file__).with_name("capture.js"))
         page.goto(data["url"], wait_until="domcontentloaded")
         if recording:
             status(t("Kayıt başladı. Bitirmek için tarayıcıdaki Bitir düğmesini kullan."))
             pause(page, float("inf"), control)
+            control.stop()  # already set by Bitir or İptal; closing the browser below adds no close steps
             browser.close()
             if control.cancelled:
                 status(t("Kayıt iptal edildi. Dosya oluşturulmadı."))
@@ -606,6 +680,7 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
             status(t("{count} adım kaydedildi: {file}", count=len(data["steps"]), file=file))
         else:
             total = len(data["steps"])
+            current = page  # the tab the last step acted in, where the bar shows progress
             for index, step in enumerate(data["steps"], 1):
                 if index > 1:
                     pause(page, random.uniform(1, 2), control)
@@ -615,24 +690,31 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     on_step(index)
                 state["text"] = (f"{caption} · " if caption else "") + t("{index}/{total}. adım · {name}", index=index,
                                                                           total=total, name=step_label(step))
-                overlay(page, "progress", state["text"])
                 status(t("{index}. adım: {name}", index=index, name=step_label(step)))
                 # Hide the bar only while the mouse acts on the page, so it never covers the element
                 # being clicked; through waits and checks it stays up, with Durdur in reach.
                 pointer = step["action"] in POINTER_ACTIONS
-                if pointer:
-                    overlay(page, "visible", False)
                 try:
-                    play(page, step, step_timeout(data, step), lambda: control.stopped)
+                    timeout = step_timeout(data, step)
+                    if step["action"] != "sleep":  # a fixed wait looks at the clock, not at a tab
+                        current = tabs.get(step_tab(step), timeout, lambda: control.stopped,
+                                           closed_ok=step["action"] == "close")
+                    if current.is_closed() and step["action"] != "close":
+                        current = page
+                    overlay(current, "progress", state["text"])
+                    if pointer:
+                        overlay(current, "visible", False)
+                    play(current, step, timeout, lambda: control.stopped)
                 except Exception as exc:
                     if control.stopped:  # the page was closed or stop was pressed mid-step
                         break
                     if data.get("failureScreenshot") and file is not None:
-                        overlay(page, "visible", False)  # show the page, not the bar
-                        exc.screenshot = failure_screenshot(page, file)
+                        shown = page if current.is_closed() else current
+                        overlay(shown, "visible", False)  # show the page, not the bar
+                        exc.screenshot = failure_screenshot(shown, file)
                     raise
-                if pointer:
-                    overlay(page, "visible", True)
+                if pointer and not current.is_closed():
+                    overlay(current, "visible", True)
             if on_step:
                 on_step(None)
             stopped = control.stopped  # read before close(), whose close event also sets it

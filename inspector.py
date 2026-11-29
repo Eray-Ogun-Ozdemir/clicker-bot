@@ -10,8 +10,8 @@ from i18n import t
 from sidebar import ask_collection_name
 from recorder import (ACTION_LABELS, CLICK_COORDINATES, DEFAULT_TIMEOUT, MAX_HOLD, MAX_TIMEOUT, PAGE_ACTIONS,
                       delete_credentials, format_seconds, missing_credentials, origin_of, overwrite_recording,
-                      save_credentials, save_recording, step_label, step_variables, stored_credentials,
-                      valid_timeout)
+                      save_credentials, save_recording, step_label, step_tab, step_variables,
+                      stored_credentials, valid_timeout)
 
 
 def parse_seconds(text, limit=MAX_TIMEOUT):
@@ -22,6 +22,15 @@ def parse_seconds(text, limit=MAX_TIMEOUT):
         return None
     value = int(value) if value.is_integer() else value
     return value if valid_timeout(value) and value <= limit else None
+
+
+def parse_tab(text):
+    """Read a tab number such as "2"; None when it is not a whole number from 1 up."""
+    try:
+        value = int(text.strip())
+    except ValueError:
+        return None
+    return value if value >= 1 else None
 
 
 def parse_pixels(text):
@@ -35,7 +44,7 @@ def parse_pixels(text):
 
 # What "Adım ekle" offers, in menu order: interactions, then waits and checks.
 ADD_BASICS = ("click", "input", "keydown", "select")
-ADD_INTERACTIONS = ("scroll", "hover", "hold", "dblclick", "rightclick", "press", "drag")
+ADD_INTERACTIONS = ("scroll", "hover", "hold", "dblclick", "rightclick", "press", "drag", "close")
 ADD_CHECKS = ("wait", "sleep", "text", "url")
 def add_label(kind):
     """The name of an "Adım ekle" menu entry."""
@@ -58,8 +67,10 @@ def hint(master, text):
 
 
 class StepDialog(simpledialog.Dialog):
-    def __init__(self, parent, step, title=None):
+    def __init__(self, parent, step, title=None, tabs=False):
+        """tabs: the flow uses more than one browser tab, so the step's tab can be changed."""
         self.step = step
+        self.show_tab = (tabs or step_tab(step) > 1 or step["action"] == "close") and step["action"] != "sleep"
         super().__init__(parent, title=title or t("Adımı düzenle"))
 
     def entry(self, master, label, value, first=False, mono=False, width=58):
@@ -79,9 +90,9 @@ class StepDialog(simpledialog.Dialog):
         theme.divider(master, pady=(10, 14))
         step, action = self.step, self.step["action"]
         self.selector = self.value = self.timeout = self.expected = None
-        self.amount = self.duration = self.key = self.to = self.seconds = self.values = None
+        self.amount = self.duration = self.key = self.to = self.seconds = self.values = self.tab = None
         url_check = action == "assert" and step["kind"] == "url"
-        if not url_check and action != "sleep":  # these look at the page or the clock, not at an element
+        if not url_check and action not in ("sleep", "close"):  # these act on a page, a tab or the clock
             label = t("Hedef (selector) · boş bırakılırsa sayfa") if action in PAGE_ACTIONS else t("Hedef (selector)")
             self.selector = self.entry(master, label, step["selector"], first=True, mono=True)
         if action == "assert":
@@ -125,6 +136,10 @@ class StepDialog(simpledialog.Dialog):
             self.value.bind("<FocusOut>", lambda _: outer.configure(bg=theme.FIELD_BORDER))
             hint(master, t("Her test senaryosunda farklı olacaksa {{kullanici}} gibi bir değişken yaz;\n"
                            "değerlerini Test verisi penceresinden girersin."))
+        if self.show_tab:
+            self.tab = self.entry(master, t("Sekme"), str(step_tab(step)), first=action == "close", width=8)
+            hint(master, t("1, kaydın başladığı sekmedir. Adımların açtığı sekmeler ve açılır pencereler\n"
+                           "açıldıkları sırayla 2, 3… diye sayılır."))
         self.error = tk.Label(master, bg=theme.BG, fg=theme.RED, font=theme.font(12), anchor="w")
         # Start where something is still missing: new checks and key presses come with a target filled in.
         missing = [f for f in (self.expected, self.key, self.to, self.values) if f is not None and not f.get()]
@@ -133,7 +148,7 @@ class StepDialog(simpledialog.Dialog):
     @property
     def fields(self):
         return [f for f in (self.selector, self.timeout, self.seconds, self.expected, self.amount, self.duration,
-                            self.key, self.to, self.values) if f is not None]
+                            self.key, self.to, self.values, self.tab) if f is not None]
 
     def buttonbox(self):
         box = tk.Frame(self, bg=theme.BG, padx=20, pady=16)
@@ -165,6 +180,11 @@ class StepDialog(simpledialog.Dialog):
         if self.amount is not None and not selector and parse_pixels(self.amount.get()) is None:
             return self.reject(t("Hedef yoksa sıfırdan farklı bir piksel miktarı yaz (ör. 600 veya -300)."),
                                self.amount)
+        if self.tab is not None and parse_tab(self.tab.get()) is None:
+            return self.reject(t("Sekme 1 veya daha büyük bir tam sayı olmalı."), self.tab)
+        if self.step["action"] == "close" and parse_tab(self.tab.get()) == 1:
+            return self.reject(t("İlk sekme kapatılamaz; kapatınca oynatma biter. 2 veya daha büyük bir sekme yaz."),
+                               self.tab)
         return True
 
     def reject(self, message, field):
@@ -195,6 +215,12 @@ class StepDialog(simpledialog.Dialog):
             self.result["seconds"] = parse_seconds(self.seconds.get())
         if self.duration is not None:
             self.result["duration"] = parse_seconds(self.duration.get(), MAX_HOLD)
+        if self.tab is not None:
+            tab = parse_tab(self.tab.get())
+            if tab == 1:
+                self.result.pop("tab", None)  # the first tab is the default
+            else:
+                self.result["tab"] = tab
         if self.amount is not None:
             amount = parse_pixels(self.amount.get())
             if amount is None:
@@ -592,10 +618,14 @@ class RecordingInspector(tk.Toplevel):
                 value = step["key"]
             elif step["action"] == "drag":
                 value = f"→ {step['to']}"
-            if step["action"] == "assert" and step["kind"] == "url":
+            if step["action"] == "close":
+                target = t("Sekme {tab}", tab=step_tab(step))
+            elif step["action"] == "assert" and step["kind"] == "url":
                 target = t("Sayfa adresi")
             else:
-                target = step["selector"] or ("Sayfa" if step["action"] in PAGE_ACTIONS else "")
+                target = step["selector"] or (t("Sayfa") if step["action"] in PAGE_ACTIONS else "")
+            if step_tab(step) > 1 and step["action"] != "close":
+                target = t("Sekme {tab} · {target}", tab=step_tab(step), target=target)
             self.table.insert("", "end", iid=str(index), values=(index, action, target, value))
         if selected is not None:
             self.highlight(selected + 1)
@@ -614,10 +644,14 @@ class RecordingInspector(tk.Toplevel):
         index = self.selected_index()
         if self.busy or index is None:
             return
-        dialog = StepDialog(self, self.steps[index])
+        dialog = StepDialog(self, self.steps[index], tabs=self.uses_tabs)
         if dialog.result is not None and dialog.result != self.steps[index]:
             self.steps[index] = dialog.result
             self.changed(index)
+
+    @property
+    def uses_tabs(self):
+        return any(step_tab(step) > 1 for step in self.steps)
 
     @property
     def timeout(self):
@@ -683,9 +717,13 @@ class RecordingInspector(tk.Toplevel):
             step = {"action": "hold", "url": url, "selector": selector, "duration": 1}
         elif kind == "drag":
             step = {"action": "drag", "url": url, "selector": selector, "to": ""}
+        elif kind == "close":
+            step = {"action": "close", "url": url, "selector": "", "tab": max(2, step_tab(neighbour))}
         else:  # hover, dblclick, rightclick
             step = {"action": kind, "url": url, "selector": selector}
-        dialog = StepDialog(self, step, title=title)
+        if step_tab(neighbour) > 1 and kind not in ("sleep", "close"):
+            step["tab"] = step_tab(neighbour)
+        dialog = StepDialog(self, step, title=title, tabs=self.uses_tabs)
         if dialog.result is not None:
             self.steps.insert(position, dialog.result)
             self.changed(position)

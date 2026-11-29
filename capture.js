@@ -1,5 +1,8 @@
 (() => {
-  if (window !== top) return;
+  // A popup opened with window.open keeps this window when its first blank page becomes the real
+  // one, so listen on the window (which stays) rather than the document (which is replaced), once.
+  if (window !== top || window.__clickerBotCapture) return;
+  window.__clickerBotCapture = true;
   function selector(el) {
     if (el === document.documentElement) return 'html';
     for (const key of ['data-testid', 'id', 'name']) {
@@ -16,7 +19,7 @@
     }
     return 'html > ' + path.join(' > ');
   }
-  document.addEventListener('focusin', event => {
+  window.addEventListener('focusin', event => {
     const el = event.target;
     if (!event.isTrusted || !(el instanceof HTMLInputElement)) return;  // the control bar is a shadow host, not an input
     let kind;
@@ -43,7 +46,7 @@
     window.recordAction({action: 'drag', url: location.href, selector: source, to: selector(anchor(target)),
                          tag: 'drag'});
   }
-  document.addEventListener('pointerdown', event => {
+  window.addEventListener('pointerdown', event => {
     const el = event.target;
     press = event.isTrusted && event.button === 0 && !ignored(el)
       ? {target: el, x: event.clientX, y: event.clientY, at: performance.now(),
@@ -52,7 +55,7 @@
          canDrag: !el.closest('input,textarea,select,[contenteditable=""],[contenteditable=true]')}
       : null;
   }, true);
-  document.addEventListener('pointerup', event => {
+  window.addEventListener('pointerup', event => {
     const start = press;
     press = null;
     if (!start || !event.isTrusted) return;
@@ -75,14 +78,14 @@
                          duration: Math.min(30, Math.round(held / 100) / 10)});
   }, true);
   // Native (HTML5) drag and drop: the browser sends no pointerup or click for it.
-  document.addEventListener('dragstart', event => {
+  window.addEventListener('dragstart', event => {
     press = null;
     const el = event.isTrusted && !ignored(event.target) ? anchor(event.target) : null;
     // Where it sat, to notice lists that move the item while it is dragged (SortableJS and the like).
     html5 = el && {el, source: selector(el), parent: el.parentElement, index: indexIn(el)};
     lastOver = null;
   }, true);
-  document.addEventListener('dragover', event => {
+  window.addEventListener('dragover', event => {
     if (html5 && !ignored(event.target)) lastOver = event.target;
   }, true);
   function indexIn(el) {
@@ -100,10 +103,10 @@
                                   to: selector(parent) + ' > :nth-child(' + (now + 1) + ')', tag: 'drag'});
     if (target && !el.contains(target)) recordDrag(source, target);
   }
-  document.addEventListener('drop', event => {
+  window.addEventListener('drop', event => {
     if (html5 && !ignored(event.target)) finishHtml5(event.target);
   }, true);
-  document.addEventListener('dragend', () => {
+  window.addEventListener('dragend', () => {
     // No drop event: the page did not accept the drop, or a list moved the item under the pointer.
     if (html5) finishHtml5(lastOver);
     lastOver = null;
@@ -136,5 +139,5 @@
     Object.assign(step, {selector: selector(el), tag: el.localName});
     window.recordAction(step);
   }
-  for (const event of ['click', 'input', 'change', 'keydown']) document.addEventListener(event, record, true);
+  for (const event of ['click', 'input', 'change', 'keydown']) window.addEventListener(event, record, true);
 })();

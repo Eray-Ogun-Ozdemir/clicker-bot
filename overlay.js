@@ -1,7 +1,7 @@
 // A frame around the page and a small control bar, so recording and playback can be
 // finished or stopped from the browser even when the Clicker Bot window is behind it.
 (() => {
-  if (window !== top) return;
+  if (window !== top || window.__clickerBotOverlay) return;  // see capture.js about popups
   const mode = window.__clickerBotMode;
   // Labels in the app's interface language, with the Turkish ones as a fallback.
   const text = Object.assign({recording: 'Kaydediliyor', finish: 'Bitir', cancel: 'İptal', playing: 'Oynatılıyor',
@@ -33,9 +33,9 @@
   const buttons = [];
   // The bar can cover a page control; clicking its label moves it to the other corner.
   label.addEventListener('click', () => bar.classList.toggle('left'));
-  function button(text, command, secondary) {
+  function button(name, command, secondary) {
     const el = document.createElement('button');
-    el.textContent = text;
+    el.textContent = name;
     if (secondary) el.className = 'secondary';
     el.addEventListener('click', () => {
       buttons.forEach(b => { b.disabled = true; });
@@ -58,10 +58,12 @@
     visible: shown => { host.style.display = shown ? '' : 'none'; },
   };
   function mount() {
-    if (!host.isConnected && document.documentElement) document.documentElement.append(host);
+    // A popup's first blank page is replaced by the real one; move the bar over to it.
+    const page = document.documentElement;
+    if (page && (!host.isConnected || host.ownerDocument !== document)) page.append(host);
   }
   mount();
-  document.addEventListener('DOMContentLoaded', mount);
+  window.addEventListener('DOMContentLoaded', mount);
   setInterval(mount, 1000);
   if (window.clickerBotState) window.clickerBotState().then(text => { if (text) label.textContent = text; });
 })();
