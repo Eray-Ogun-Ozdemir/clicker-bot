@@ -333,12 +333,21 @@ def perform(page, step, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description="Tarayıcı hareketlerini kaydet ve oynat")
+    parser.add_argument("--accept-terms", action="store_true",
+                        help="TERMS.md'deki kullanım koşullarını okudum ve kabul ediyorum")
     modes = parser.add_subparsers(dest="mode", required=True)
     record = modes.add_parser("record")
     record.add_argument("url")
     for command in (record, modes.add_parser("play")):
         command.add_argument("file", type=Path)
     args = parser.parse_args()
+    import terms  # loads tkinter through theme, so only the command line pays for it here
+    if not terms.accepted():
+        if not args.accept_terms:
+            parser.error(f"Önce kullanım koşullarını kabul et: {terms.TERMS_FILE} dosyasını oku, sonra komutu "
+                         "--accept-terms ile çalıştır ya da uygulamayı açıp kabul et.")
+        terms.accept()
+        print(f"Kullanım koşulları kabul edildi (sürüm {terms.terms_version()}): {terms.TERMS_FILE}")
     try:
         if args.mode == "record":
             run(args.file, args.url, console=True)

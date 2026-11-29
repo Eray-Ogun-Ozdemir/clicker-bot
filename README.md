@@ -1,14 +1,56 @@
-# Clicker Bot
+<p align="center">
+  <img src="logo.png" alt="Clicker Bot llama" width="140">
+</p>
 
-Clicker Bot is a Python desktop app for recording browser interactions and replaying them with Playwright. It saves each recording as a local JSON file containing the starting URL, viewport and ordered steps. The desktop interface is in Turkish.
+<h1 align="center">Clicker Bot</h1>
 
-## Run from source
+<p align="center">
+  Record what you do in a browser, edit it step by step and replay it as a repeatable test.<br>
+  A Python and Playwright desktop app with a Turkish interface.
+</p>
 
-Use Python 3 with Tkinter. Run the commands below from the project directory.
+<p align="center">
+  <img alt="Python 3" src="https://img.shields.io/badge/python-3-3776AB?logo=python&logoColor=white">
+  <img alt="Playwright" src="https://img.shields.io/badge/playwright-1.65-2EAD33?logo=playwright&logoColor=white">
+  <img alt="macOS and Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey">
+  <img alt="Interface in Turkish" src="https://img.shields.io/badge/interface-T%C3%BCrk%C3%A7e-c23430">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue">
+</p>
 
-### macOS
+Clicker Bot saves every flow as a local JSON file with a starting URL, a viewport and an ordered list of steps. You can record a flow in Chrome, or build one by hand. Then you can add waits and checks, run it against several sets of test data and group your flows by project.
 
-Install Google Chrome first. The app launches the installed Chrome browser.
+**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Appearance and mascot](#appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
+
+## Features
+
+<table>
+  <tr>
+    <td><img src="mascot/recording.png" alt="Llama holding a camera" width="72"></td>
+    <td><b>Record in Chrome.</b> Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go. A red frame and an in-browser bar let you finish or cancel.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/tap.png" alt="Llama tapping its foot" width="72"></td>
+    <td><b>Edit or build by hand.</b> Inspect, reorder and edit steps, or start from an empty flow and add any of 15 kinds of steps from a menu.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/playing.png" alt="Llama holding a tablet" width="72"></td>
+    <td><b>Replay with checks.</b> Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/hourglass.png" alt="Llama holding an hourglass" width="72"></td>
+    <td><b>One flow, many scenarios.</b> Write <code>{{variables}}</code> in steps, fill a test data table and play every scenario in turn with a pass/fail summary.</td>
+  </tr>
+  <tr>
+    <td><img src="mascot/idle.png" alt="Llama holding a cup of tea" width="72"></td>
+    <td><b>Stay organised.</b> Group flows into collections in the sidebar and open them by name. Passwords stay in the system keychain, never in the file.</td>
+  </tr>
+</table>
+
+## Quick start
+
+Use Python 3 with Tkinter, and run the commands from the project directory.
+
+**macOS.** Install Google Chrome first; Clicker Bot drives the installed Chrome.
 
 ```sh
 python3 -m venv .venv
@@ -17,11 +59,9 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-After setup, you can also open **Clicker Bot.app** from the project directory. Its launcher uses the adjacent virtual environment.
+After setup you can also open **Clicker Bot.app** from the project directory. Its launcher uses the adjacent virtual environment.
 
-### Windows
-
-From Command Prompt, install the dependencies and Playwright's Chromium browser.
+**Windows.** From Command Prompt, install the dependencies and Playwright's Chromium:
 
 ```bat
 py -3 -m venv .venv
@@ -30,81 +70,157 @@ py -3 -m venv .venv
 .venv\Scripts\python.exe app.py
 ```
 
-To build a standalone executable on Windows, run `build-windows.cmd`. The script packages Chromium and the mascot assets into `dist\ClickerBot.exe`.
+The first time Clicker Bot opens, it shows the [terms of use](TERMS.md) and asks you to accept them; it can't be used until you do. It asks again whenever the terms change. **Kullanım koşulları** in the bottom bar shows them again at any time.
 
-## Record and replay
+To build a standalone executable, run `build-windows.cmd`. It packages Chromium and the mascot images into `dist\ClickerBot.exe`. The Windows build has not been re-verified since recent changes; see [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13).
 
-1. Enter the starting URL under **Başlangıç URL’si**. Include `http://` or `https://`.
-2. Click **Kaydı başlat** (Start recording) and choose a new JSON filename.
-3. Interact with the page in the browser window. The recorder captures clicks, text edits in supported fields, dropdown selections and Enter presses in inputs on the main page. Pressing and holding the mouse button on an element for at least 0.6 seconds without moving records a **Basılı tutma** (Hold) step with that duration instead of a click. Dragging an element onto another one records a **Sürükle-bırak** (Drag and drop) step. This works for the browser's built-in drag and drop, for pages that move elements with the mouse, such as jQuery UI, and for lists that reorder while you drag, such as SortableJS. Selecting text by dragging is not recorded as a drag.
-4. A red frame and a control bar appear in the browser. Click **Bitir** (Finish) to save, or **İptal** (Cancel) to close without creating a file. Closing the tab or clicking **Kaydı bitir** in the app also saves. Recorded text values are stored in the JSON file, so review it before sharing.
-5. Click **Kayıt dosyasını oynat** (Replay recording) and select the saved file. Playback opens the recorded URL, waits one to two seconds between actions and closes the browser on completion. The bar in the browser shows the current step; **Durdur** (Stop) there, **Oynatmayı durdur** in the app, or closing the tab stops playback after the current step.
+## Record a flow
+
+1. Enter the starting URL under **Başlangıç URL’si**, including `http://` or `https://`.
+2. Leave **Hazırlama yöntemi** on **Kaydederek hazırla**, click **Kaydı başlat** (Start recording) and choose a new JSON filename.
+3. Use the page in the browser window. The recorder captures clicks, text in supported fields, dropdown selections and Enter in inputs on the main page. It also captures two gestures:
+   - **Hold:** keep the mouse button down on an element for at least 0.6 seconds without moving it, and a **Basılı tutma** step is saved with that duration instead of a click.
+   - **Drag:** drag an element onto another one, and a **Sürükle-bırak** step is saved. This works with the browser's built-in drag and drop, with pages that move elements with the mouse (such as jQuery UI) and with lists that reorder while you drag (such as SortableJS). Selecting text is not recorded as a drag.
+4. Click **Bitir** (Finish) in the browser bar to save, or **İptal** (Cancel) to close without creating a file. Closing the tab or clicking **Kaydı bitir** in the app also saves.
+5. Click **Kayıt dosyasını oynat** (Replay recording) and choose the file. Playback opens the recorded URL, waits one to two seconds between steps and closes the browser at the end. The browser bar shows the current step. **Durdur** (Stop) in the bar, **Oynatmayı durdur** in the app, or closing the tab stops after the current step. The bar is hidden only while the mouse acts on the page, so it stays in reach during waits and checks.
 
 ### Account details
 
-Under **Hesap bilgileri** you can optionally enter a username and password before recording. They require an `https://` starting URL. When you focus a username or password field on that site during recording, Clicker Bot fills it for you. The username is saved in the JSON file as a normal input step. The password is never written to the file: it is stored in the macOS Keychain or Windows Credential Manager, and the recording only keeps a reference to it. Playback on another computer therefore cannot fill the password. The password is stored only after the recording file has been saved. To remove it from this device, open the recording with **Kaydı incele** and choose **Parolayı cihazdan sil**. When no password is stored for a recording, for example after removing it or on another computer, the same place offers **Parolayı gir** to store one without recording the login again. Copies of the recording share the same stored password.
+Under **Hesap bilgileri** you can enter a username and password before recording; they need an `https://` starting URL. When you focus a username or password field on that site, Clicker Bot fills it in.
 
-Choose **Kaydı incele** to inspect a saved JSON recording before launching a browser. The inspector lists the steps in order with their targets and input values. **Bu kaydı oynat** runs the displayed recording, highlights the current step and shows the error beside the list if a step fails.
+- **Username:** saved in the JSON file as a normal input step.
+- **Password:** never written to the file. It is stored in the macOS Keychain or Windows Credential Manager, only after the recording file has been saved, and the recording keeps just a reference to it. Copies of a recording share the same stored password.
+- **Another computer:** playback there cannot fill the password, because it is not stored on that device.
 
-In the inspector, select a step and use **Düzenle** (Edit) to change its selector or input value. Use **Yukarı** (Up), **Aşağı** (Down), or **Sil** (Delete) to adjust the sequence. **Bu kaydı oynat** runs the edited steps, and **Kopyasını kaydet** saves a new JSON file.
+To remove a stored password, open the recording with **Kaydı incele** and choose **Parolayı cihazdan sil**. When no password is stored, the same place offers **Parolayı gir**, so you can add one without recording the login again.
 
-Each step waits for its page and target before it fails. Set this limit for the whole recording in seconds under **Adım zaman aşımı (sn)**, below the recording name in the inspector. The default is 5 seconds and the maximum is 300.
+## Edit and build flows
 
-To insert a step after the selected step, or at the end when no step is selected, click **Adım ekle** (Add step) and choose one of these:
+**Inspect.** **Kaydı incele** opens a recording without launching a browser. The inspector lists the steps with their targets and values. **Bu kaydı oynat** runs the displayed steps, highlights the current one and keeps a failed step selected with the error beside the list.
 
-- **Kaydırma** (Scroll): with a target, scrolls until that element is visible. With no target, scrolls the page by a number of pixels: positive scrolls down and negative scrolls up.
-- **Üzerine gelme** (Hover): moves the mouse over the target, for example to open a menu.
-- **Basılı tutma** (Hold): holds the mouse button down on the target for up to 30 seconds.
-- **Çift tıklama** (Double-click) and **Sağ tıklama** (Right-click): click the target twice, or with the right button.
-- **Tuşa basma** (Key press): presses a key or shortcut such as `Tab`, `Escape`, `ArrowDown` or `Control+A`. With a target the key goes to that element; with no target it goes to the page.
-- **Sürükle-bırak** (Drag and drop): drags the target onto a second element. If a page sets up dragging only after it loads, add a **Bekleme** step before a drag that comes first in a recording.
+**Edit.** Select a step and use **Düzenle** (Edit), or double-click it, to change its selector or value. **Yukarı** (Up), **Aşağı** (Down) and **Sil** (Delete) change the order. To insert a new step after the selected one, or at the end, use **Adım ekle** (Add step). **Kopyasını kaydet** saves a copy, so a recording itself is never overwritten.
 
-Below a separator, the same menu offers waits and checks:
+**Build by hand.** Choose **Manuel hazırla**, enter the starting URL and click **Akışı oluştur**. Clicker Bot saves an empty flow and opens it in the inspector, where you add steps with **Adım ekle**. Hand-built flows have a **Kaydet** button that saves over their own file. The account fields are turned off in this mode.
 
-- **Bekleme** (Wait): waits until an element is visible, for something slow such as a result that loads after a search. The target starts as the following step's target. The time starts at 10 seconds or the recording's limit, whichever is longer.
-- **Sabit bekleme** (Fixed wait): pauses playback for a set number of seconds, up to 300, without looking at the page. **Durdur** ends it at once.
-- **Metin doğrulaması** (Text check): checks that the target's text contains the expected text. Spacing and line breaks are ignored, and the check is case-sensitive. The target starts as `body`, which checks the whole page.
-- **Adres doğrulaması** (Address check): checks that the page address starts with the expected address, so query strings may differ. The address starts as the following step's address.
+## Step types
 
-During playback, checks look again until they pass or the step's time limit runs out. When a check fails, the inspector shows the failed step with the expected and actual results.
+| Step | What it does | Recorded | Added by hand |
+| --- | --- | :---: | :---: |
+| **Tıklama** (Click) | Clicks the target | ✓ | ✓ |
+| **Yazı** (Type text) | Fills a field with a value | ✓ | ✓ |
+| **Enter tuşu** (Enter) | Presses Enter in a field | ✓ | ✓ |
+| **Liste seçimi** (Dropdown) | Selects options by their `value`; several are separated with commas | ✓ | ✓ |
+| **Parola** (Password) | Fills a password from the system keychain | ✓ | |
+| **Basılı tutma** (Hold) | Holds the mouse button down on the target, up to 30 s | ✓ | ✓ |
+| **Sürükle-bırak** (Drag and drop) | Drags the target onto a second element | ✓ | ✓ |
+| **Kaydırma** (Scroll) | Scrolls until the target is visible, or by a number of pixels (negative scrolls up) | | ✓ |
+| **Üzerine gelme** (Hover) | Moves the mouse over the target, for example to open a menu | | ✓ |
+| **Çift tıklama** / **Sağ tıklama** | Double-click or right-click the target | | ✓ |
+| **Tuşa basma** (Key press) | Presses a key or shortcut such as `Tab`, `Escape`, `ArrowDown` or `Control+A`, to the target or the page | | ✓ |
+| **Bekleme** (Wait) | Waits until the target is visible | | ✓ |
+| **Sabit bekleme** (Fixed wait) | Pauses for a set number of seconds, up to 300; **Durdur** ends it at once | | ✓ |
+| **Metin doğrulaması** (Text check) | Checks that the target's text contains the expected text | | ✓ |
+| **Adres doğrulaması** (Address check) | Checks that the page address starts with the expected value | | ✓ |
 
-Select **Hata olunca ekran görüntüsü kaydet** (Save a screenshot on failure) to capture the page when any step fails. The screenshot is saved as a PNG file next to the recording, named `<recording>-hata-<date-time>.png`, and **Ekran görüntüsünü aç** opens it. Only the five newest screenshots of each recording are kept; older ones are deleted when a new one is saved. The setting is off by default because screenshots can show personal data. The time limit, added steps and screenshot setting are saved with **Kopyasını kaydet**.
+If a page sets up dragging only after it has loaded, put a **Bekleme** step before a drag that comes first in a flow.
 
-### Build a flow by hand
+## Waits, checks and failures
 
-To write a flow without recording it, choose **Manuel hazırla** under **Hazırlama yöntemi**, enter the starting URL and click **Akışı oluştur**. Choose a JSON filename. Clicker Bot saves an empty flow and opens it in the inspector. Account details do not apply to these flows, so their fields are turned off.
+- **Step time limit:** each step waits for its page and target before it fails. Set the limit for the whole flow under **Adım zaman aşımı (sn)**, below the recording name in the inspector. The default is 5 seconds and the maximum is 300.
+- **Waits:** a new **Bekleme** step starts with the target of the step that follows it, and a time of 10 seconds or the flow's limit, whichever is longer.
+- **Text checks:** spacing and line breaks are ignored, and case matters. A new text check starts with `body`, which checks the whole page.
+- **Address checks:** only the start of the address has to match, so query strings may differ.
+- **Retries:** during playback, checks look again until they pass or the time limit runs out.
+- **Failures:** when a check fails, the inspector shows the failed step with the expected and actual results.
+- **Failure screenshots:** turn on **Hata olunca ekran görüntüsü kaydet** to save a screenshot when any step fails. It is saved next to the recording as `<recording>-hata-<date-time>.png`, and **Ekran görüntüsünü aç** opens it. Only the five newest screenshots of each recording are kept. The setting is off by default, because screenshots can show personal data.
 
-Add steps with **Adım ekle**. Besides the steps described above, the menu offers the steps a recording creates: **Tıklama** (Click), **Yazı** (Type text), **Enter tuşu** (Enter key) and **Liste seçimi** (Dropdown selection). For a dropdown selection, enter the option's `value` attribute, not its visible label, and separate several values with commas. **Kaydet** saves a hand-built flow over its own file. Recorded flows are only saved as copies, so the original recording stays intact.
+## Test data
 
-### Test data
+To run one flow as several test scenarios, write a variable such as `{{kullanici}}` in a step instead of a fixed value. Variables work in text to type, dropdown values, a check's expected text or address, keys, selectors and the starting URL.
 
-To run one flow as several test scenarios, write a variable such as `{{kullanici}}` in a step instead of a fixed value: in text to type, a dropdown value, a check's expected text or address, a key, a selector or the starting URL. Then click **Test verisi** (Test data) at the right of the inspector's settings row. Each variable the flow uses is a row, in the order it first appears, and each scenario is a column. Add up to 20 scenarios with **Senaryo ekle**; when they no longer fit, the table scrolls sideways. The values are saved in the recording file in plain text, so do not enter real passwords.
+Then click **Test verisi** (Test data) at the right of the inspector's settings row. Each variable is a row, listed one under another; each scenario is a column. **Senaryo ekle** adds up to 20 scenarios, and the table scrolls sideways when they no longer fit.
 
-When a flow uses variables, playback runs every scenario in turn, each from the start, and the browser bar shows which one is playing, such as **Senaryo 2/3**. A scenario that fails does not stop the others. At the end, Clicker Bot reports how many scenarios passed and which ones failed, and the inspector keeps the last failure selected. **Durdur** also skips the scenarios still to come. If a scenario has no value for a variable, playback does not start.
+```text
+               Senaryo 1          Senaryo 2           Senaryo 3
+{{kullanici}}  tomsmith           wrong-user          tomsmith
+{{parola}}     SuperSecret...     SuperSecret...      wrong-password
+{{beklenen}}   You logged in...   Your username...    Your password...
+```
 
-### Collections
+Playback runs every scenario in turn from the start, and the browser bar shows **Senaryo 2/3**. A failed scenario does not stop the others. At the end, Clicker Bot reports how many scenarios passed and which failed, and the inspector keeps the last failure selected. **Durdur** also skips the scenarios still to come. If a scenario has no value for a variable, playback does not start.
 
-Group recordings by project under **KOLEKSİYONLAR** in the sidebar. Click **+** to create a collection. While a collection, or a recording in it, is selected in the sidebar, new recordings and flows built by hand are added to it. To add or remove the recording that is open in the inspector, use **Koleksiyon** in the inspector header. That menu can also create a collection.
+## Collections
 
-Double-click a recording in the sidebar to open it in the inspector. Right-click (or Control-click) a recording to open it, play it or remove it from the collection. Right-click a collection to add existing recordings, rename it or delete it. A recording whose file has been moved or deleted is marked with ⚠; opening it offers to remove it from the collection.
+Group flows by project under **KOLEKSİYONLAR** in the sidebar.
 
-A collection only remembers where its recordings are; the files stay where they were saved. Removing a recording or deleting a collection never deletes a recording file. Collections are kept in `collections.json`, in the same folder as `settings.json`.
+- **Create:** click **+**.
+- **Add automatically:** while a collection, or a flow in it, is selected in the sidebar, new recordings and hand-built flows join it.
+- **Add or remove by hand:** use **Koleksiyon** in the inspector header for the flow that is open. That menu can also create a collection.
+- **Open:** double-click a flow in the sidebar.
+- **More actions:** right-click (or Control-click) a flow to open it, play it or remove it from the collection. Right-click a collection to add existing flows, rename it or delete it.
+- **Missing files:** a flow whose file was moved or deleted is marked with ⚠, and opening it offers to remove it.
 
-You can also use the command line from the activated environment:
+A collection only remembers where its flows are. Removing a flow or deleting a collection never deletes a file.
+
+## Your data and privacy
+
+| What | Where | In plain text? |
+| --- | --- | --- |
+| Flows: steps, typed values, usernames, test data | The JSON file you chose | Yes. Review a file before sharing it. |
+| Passwords from **Hesap bilgileri** | macOS Keychain or Windows Credential Manager | No; the flow keeps only a reference |
+| Failure screenshots | Next to the flow, five newest kept | Images, which can show personal data |
+| Appearance setting, accepted terms version and date | `settings.json` in the app data folder | Yes |
+| Collections | `collections.json` in the app data folder | Yes; names and file paths only |
+
+The app data folder is `~/Library/Application Support/Clicker Bot` on macOS and `%APPDATA%\Clicker Bot` on Windows. The repository's `.gitignore` keeps `*.json` flows and `*-hata-*.png` screenshots out of commits, but keeping your flows in a folder outside the project is safest.
+
+## Command line
+
+From the activated environment:
 
 ```sh
 python recorder.py record https://example.com session.json
 python recorder.py play session.json
 ```
 
-`play` runs every test scenario of a flow in turn, and stops at the first scenario that fails.
+`play` runs every test scenario of a flow in turn and stops at the first one that fails. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
-## Appearance
+## Appearance and mascot
 
-Clicker Bot opens in a light or dark palette that matches the system appearance: the macOS **Açık**, **Koyu** and **Otomatik** settings, or the Windows app mode. When the system appearance changes while the app is open, every window switches within a couple of seconds, keeping what you have typed and any recording or playback in progress. Use **Görünüm** in the top bar to choose **Sistem** (follow the system), **Açık** or **Koyu**. The choice applies at once and is remembered in `settings.json` in the app's data folder (`~/Library/Application Support/Clicker Bot` on macOS, `%APPDATA%\Clicker Bot` on Windows). For testing, `CLICKER_BOT_THEME=light` or `CLICKER_BOT_THEME=dark` overrides both. All colours, fonts and button styles are defined in `theme.py`.
+Clicker Bot follows the system appearance: macOS **Açık**, **Koyu** and **Otomatik**, or the Windows app mode. If the system changes while the app is open, every window switches within a couple of seconds and keeps what you typed and any recording or playback in progress. **Görünüm** in the top bar chooses **Sistem**, **Açık** or **Koyu**; the choice is saved in `settings.json`. For testing, `CLICKER_BOT_THEME=light` or `CLICKER_BOT_THEME=dark` overrides both. Colours, fonts and button styles live in `theme.py`.
 
-## Mascot behavior
+The llama has a pose for each state:
 
-The llama holds a camera while recording and a tablet during playback. After ten seconds of playback, it switches to the TV pose. Errors have a dedicated pose. Poses switch directly, without transition animations. In the dark palette, the sleep and impatient poses use variants with lighter "zzz" letters and motion lines.
+| <img src="mascot/idle.png" width="64" alt=""> | <img src="mascot/recording.png" width="64" alt=""> | <img src="mascot/playing.png" width="64" alt=""> | <img src="mascot/playing_tv.png" width="64" alt=""> | <img src="mascot/fail.png" width="64" alt=""> | <img src="mascot/sleep.png" width="64" alt=""> |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| Idle, with tea | Recording | Playing | Playing for over 10 s | Error | Asleep |
 
-While the app is idle, the llama holds its tea pose for one minute and its hourglass and impatient poses for ten seconds each. After three minutes without interaction, it falls asleep. Returning focus to the window or using the mouse or keyboard wakes it.
+While idle, the llama holds its tea for one minute, then its hourglass and impatient poses for ten seconds each. After three minutes without interaction it falls asleep, and focus, mouse or keyboard wakes it. In the dark palette, the sleep and impatient poses use lighter "zzz" letters and motion lines.
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `app.py` | Main window: starting URL, preparation mode, account details, log and sidebar |
+| `recorder.py` | Recording, playback, steps, checks, variables and the command line |
+| `inspector.py` | The inspector window, the step and test data dialogs |
+| `sidebar.py`, `library.py` | The collections tree and its `collections.json` storage |
+| `capture.js` | Records actions in the page, including holds and drags |
+| `overlay.js` | The red frame and the in-browser control bar |
+| `theme.py` | Light and dark palettes, fonts and button styles |
+| `mascot.py`, `mascot/` | The llama and its poses |
+| `mac_credentials.py` | macOS Keychain access for stored passwords |
+| `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |
+| `build-windows.cmd` | Builds `dist\ClickerBot.exe` on Windows |
+
+## Roadmap
+
+[ROADMAP.md](ROADMAP.md) lists what has been built and what comes next. Open work is tracked in [issues](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues).
+
+## License and terms
+
+Clicker Bot is free and open source under the [MIT License](LICENSE). It is provided as is, without warranty, and is not a commercial service.
+
+Using it means accepting the [terms of use](TERMS.md), in Turkish and English. You are responsible for how you use Clicker Bot: use it only on sites you own, have permission to test or that are offered for testing, follow each site's rules, and take care of any personal data in your flows, test data and screenshots.
+
+The logo and llama poses were made with Google Emoji Kitchen, based on [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache-2.0). Clicker Bot also uses [Playwright](https://github.com/microsoft/playwright-python) (Apache-2.0), Chromium or Google Chrome, and [keyring](https://github.com/jaraco/keyring) (MIT) on Windows.

@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest a new step type, check or improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to automate or check?
+      description: The task or page that is hard or impossible to handle today.
+      placeholder: "A link opens in a new tab, and the next steps should continue there."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should it work?
+      description: How you would like to record, add or replay it, and what the inspector should show.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds you have tried
+      description: For example a Bekleme or Tuşa basma step, or editing the recording by hand.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you submit
+      options:
+        - label: I checked the open issues and the ROADMAP for a similar request.
+          required: true
