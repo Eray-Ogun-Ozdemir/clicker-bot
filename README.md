@@ -15,11 +15,12 @@
   <img alt="macOS and Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey">
   <img alt="Interface in Turkish and English" src="https://img.shields.io/badge/interface-T%C3%BCrk%C3%A7e%20%7C%20English-c23430">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue">
+  <a href="https://github.com/Eray-Ogun-Ozdemir/clicker-bot/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/Eray-Ogun-Ozdemir/clicker-bot/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
 Clicker Bot saves every flow as a local JSON file with a starting URL, a viewport and an ordered list of steps. You can record a flow in Chrome, or build one by hand. Then you can add waits and checks, run it against several sets of test data and group your flows by project.
 
-**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Language, appearance and mascot](#language-appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
+**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Tests](#tests) · [Language, appearance and mascot](#language-appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
 
 ## Features
 
@@ -198,6 +199,28 @@ python recorder.py play session.json
 
 `play` runs every test scenario of a flow in turn and stops at the first one that fails. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
+## Tests
+
+The `tests/` folder holds a pytest suite. Browser tests record and replay flows with headless Chromium against a small local website, so they need no network. They cover:
+
+- clicks, typing, dropdowns, Enter, checkboxes, radio buttons, drag and drop, and holds;
+- new tabs, popups and closing them;
+- **Bitir**, **İptal** and **Durdur**;
+- clicks under the control bar;
+- failures and test data.
+
+Other tests check recording files, the inspector, collections, the terms of use, the command line and that every Turkish string has an English translation. Tests use a temporary settings folder, so your own settings and collections are never touched.
+
+From the activated environment:
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m playwright install chromium
+python -m pytest
+```
+
+GitHub Actions runs the suite on Linux, macOS and Windows for every pull request into `main`.
+
 ## Language, appearance and mascot
 
 The interface is in Turkish or English. Choose **TR** or **EN** under **Dil** (Language) in the top bar; the choice is saved in `settings.json` and applies after a restart, which the app offers to do at once. Until you choose, Clicker Bot uses English when the system language is English and Turkish otherwise. The in-browser bar, error messages, the terms window and the command line follow the same choice. For testing, `CLICKER_BOT_LANGUAGE=tr` or `CLICKER_BOT_LANGUAGE=en` overrides it. This README names buttons by their Turkish labels.
@@ -228,6 +251,8 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `mac_credentials.py` | macOS Keychain access for stored passwords |
 | `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |
 | `build-windows.cmd` | Builds `dist\ClickerBot.exe` on Windows |
+| `tests/`, `requirements-dev.txt` | The test suite, its local test website and the extra packages it needs |
+| `.github/workflows/tests.yml` | Runs the tests on every pull request into `main` |
 
 ## Roadmap
 
