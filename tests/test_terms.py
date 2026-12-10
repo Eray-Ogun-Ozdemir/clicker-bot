@@ -8,7 +8,7 @@ import theme
 def test_accepting_records_the_version_and_time(settings):
     assert not terms.accepted()
     terms.accept()
-    record = json.loads(settings.read_text())["termsAccepted"]
+    record = json.loads(settings.read_text(encoding="utf-8"))["termsAccepted"]
     assert record["version"] == terms.terms_version() and record["acceptedAt"].endswith("+00:00")
     assert terms.accepted()
 

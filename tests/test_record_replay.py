@@ -87,7 +87,7 @@ def test_an_existing_file_is_never_overwritten_by_a_recording(site, browser, tmp
         recorder.run(file, site.url, status=lambda m: None)
     except ValueError as exc:
         assert "kullanılıyor" in str(exc)
-    assert file.read_text() == "{}"
+    assert file.read_text(encoding="utf-8") == "{}"
 
 
 def test_stopping_mid_playback_closes_the_browser_quickly(site, flow, play):

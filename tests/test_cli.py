@@ -42,7 +42,7 @@ def test_accept_terms_records_them_once(monkeypatch, flow_file, runs):
 
 
 def test_every_scenario_is_played_with_its_caption(monkeypatch, flow_file, runs):
-    data = json.loads(flow_file.read_text())
+    data = json.loads(flow_file.read_text(encoding="utf-8"))
     data["steps"][0] = {"action": "input", "url": "https://a.test/", "selector": "#a", "value": "{{ad}}"}
     data["testData"] = [{"ad": "Ada"}, {"ad": "Can"}]
     flow_file.write_text(json.dumps(data))

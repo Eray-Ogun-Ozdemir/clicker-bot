@@ -88,7 +88,7 @@ def test_overwrite_replaces_the_file_in_place(tmp_path):
     file = tmp_path / "flow.json"
     file.write_text("{}")
     recorder.overwrite_recording(file, {"url": URL, "steps": []})
-    assert json.loads(file.read_text()) == {"url": URL, "steps": []}
+    assert json.loads(file.read_text(encoding="utf-8")) == {"url": URL, "steps": []}
     assert [p.name for p in tmp_path.iterdir()] == ["flow.json"]
     with pytest.raises(FileExistsError):
         recorder.save_recording(file, {"url": URL, "steps": []})

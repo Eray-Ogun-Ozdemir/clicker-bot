@@ -14,7 +14,7 @@ def lib():
 def test_collections_are_saved_next_to_the_settings(lib, settings):
     lib.add_collection("  Giriş   testleri ")
     assert lib.names() == ["Giriş testleri"]
-    assert json.loads(settings.with_name("collections.json").read_text())["collections"][0]["name"] == "Giriş testleri"
+    assert json.loads(settings.with_name("collections.json").read_text(encoding="utf-8"))["collections"][0]["name"] == "Giriş testleri"
     assert library.Library().names() == ["Giriş testleri"]
 
 

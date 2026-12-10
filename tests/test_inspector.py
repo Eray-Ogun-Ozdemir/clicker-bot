@@ -39,7 +39,7 @@ def open_flow(root, tmp_path):
         file = tmp_path / "flow.json"
         data = {"url": URL, "viewport": {"width": 1280, "height": 800}, "steps": steps, **fields}
         file.write_text(json.dumps(data))
-        window = RecordingInspector(root, file, json.loads(file.read_text()), replay=lambda *a: None)
+        window = RecordingInspector(root, file, json.loads(file.read_text(encoding="utf-8")), replay=lambda *a: None)
         root.update_idletasks()
         return window
     return make
