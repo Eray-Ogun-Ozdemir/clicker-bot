@@ -82,6 +82,16 @@ def test_closing_a_popup_that_already_closed_passes(site, flow, play):
     assert site.take_hits() == ["popup", "sonra"]
 
 
+def test_a_fixed_wait_outlives_a_popup_that_closes_during_it(site, flow, play):
+    # The popup closes 0.3 s into the wait; the wait counts on the first tab, which stays open.
+    file = flow(site.url, [{"action": "click", "url": site.url, "selector": "#popup"},
+                           {"action": "click", "url": site.url + "popup", "selector": "#later", "tab": 2},
+                           {"action": "sleep", "url": site.url, "selector": "", "seconds": 1},
+                           {"action": "click", "url": site.url, "selector": "#sonra"}])
+    assert play(file)[0] is True
+    assert site.take_hits() == ["sonra"]
+
+
 def test_durdur_in_a_later_tab_stops_playback(site, flow, play, monkeypatch):
     real_play = recorder.play
 

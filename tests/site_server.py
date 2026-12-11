@@ -39,7 +39,8 @@ PAGES = {
 <button id=go onclick="fetch('/hit?second&' + encodeURIComponent(document.getElementById('name').value))">Git</button>""",
     "/popup": """<!doctype html><meta charset=utf-8><title>Popup</title>
 <button id=ok onclick="fetch('/hit?popup').then(() => window.close())">Tamam</button>
-<button id=stay onclick="fetch('/hit?stay')">Kal</button>""",
+<button id=stay onclick="fetch('/hit?stay')">Kal</button>
+<button id=later onclick="setTimeout(() => window.close(), 300)">Birazdan kapan</button>""",
 }
 
 

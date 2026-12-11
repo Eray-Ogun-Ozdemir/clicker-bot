@@ -704,7 +704,9 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     overlay(current, "progress", state["text"])
                     if pointer:
                         overlay(current, "visible", False)
-                    play(current, step, timeout, lambda: control.stopped)
+                    # A fixed wait counts on the first tab, which stays open for the whole playback;
+                    # the last tab may be a popup that closes itself during the wait.
+                    play(page if step["action"] == "sleep" else current, step, timeout, lambda: control.stopped)
                 except Exception as exc:
                     if control.stopped:  # the page was closed or stop was pressed mid-step
                         break

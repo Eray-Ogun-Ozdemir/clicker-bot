@@ -1,4 +1,5 @@
 """The recording inspector: the step table, editing steps and their tabs, without a browser."""
+import gc
 import json
 import tkinter as tk
 from tkinter import simpledialog
@@ -20,6 +21,9 @@ def root():
     window.withdraw()
     yield window
     window.destroy()
+    # Free the Tk objects here, on the main thread. Left to a later garbage collection, they can be
+    # freed on a browser test's background thread, and Tcl aborts the whole process for that.
+    gc.collect()
 
 
 @pytest.fixture
