@@ -51,15 +51,18 @@ def site(_site):
 
 @pytest.fixture
 def browser(monkeypatch):
-    """Run recorder.run with headless Chromium and short pauses between steps."""
+    """Run recorder.run with headless Chromium and short pauses between steps. Returns the keyword
+    arguments of each browser launch, before headless is forced."""
     real = recorder.sync_playwright
+    launches = []
 
     class Headless:
         def __enter__(self):
             self.manager = real()
             driver = self.manager.__enter__()
             launch = driver.chromium.launch
-            driver.chromium.launch = lambda **kw: launch(**{**kw, "channel": None, "headless": True})
+            driver.chromium.launch = lambda **kw: launches.append(kw) or launch(
+                **{**kw, "channel": None, "headless": True})
             return driver
 
         def __exit__(self, *exc):
@@ -67,6 +70,7 @@ def browser(monkeypatch):
 
     monkeypatch.setattr(recorder, "sync_playwright", Headless)
     monkeypatch.setattr(recorder.random, "uniform", lambda a, b: 0.05)
+    return launches
 
 
 def bar_button(page, label):

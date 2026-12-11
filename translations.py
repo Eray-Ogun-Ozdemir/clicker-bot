@@ -94,6 +94,17 @@ EN = {
     "Konuma bağlı seçici: sayfa düzeni değişince bozulabilir.":
         "Position-based selector: it can break when the page layout changes.",
     "Bulunamazsa {count} yedek seçici denenir.": "If it is not found, {count} fallback selectors are tried.",
+    "Oynatma hızı": "Playback speed",
+    "Normal": "Normal",
+    "Hızlı": "Fast",
+    "Beklemesiz": "No waits",
+    "Tarayıcıyı göstermeden oynat": "Play without showing the browser",
+    "Tarayıcı penceresi açılmadan oynatılıyor; durdurmak için {button} düğmesini kullan.":
+        "Playing without a browser window; use {button} to stop.",
+    "Bilinmeyen oynatma hızı: {speed}": "Unknown playback speed: {speed}",
+    "Adımlar arasındaki bekleme: normal (1–2 sn), fast (0,2–0,5 sn), instant (yok)":
+        "Pause between steps: normal (1–2 s), fast (0.2–0.5 s), instant (none)",
+    "Tarayıcı penceresi açmadan oynat": "Play without opening a browser window",
     "Parola girilmemiş": "No password entered",
     "Cihazda saklanan parola": "Password stored on this device",
     "Görünene kadar · en fazla {seconds} sn": "Until visible · up to {seconds} s",
