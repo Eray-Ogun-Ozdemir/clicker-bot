@@ -3,7 +3,7 @@ from pathlib import Path
 
 import theme
 
-ASSETS = Path(__file__).with_name("mascot")
+ASSETS = Path(__file__).parent / "assets" / "mascot"
 IDLE = ("idle", "hourglass", "tap", "sleep")
 # Poses that move on by themselves: (next pose, after how many milliseconds).
 NEXT = {"idle": ("hourglass", 60_000), "hourglass": ("tap", 10_000), "tap": ("idle", 10_000),

@@ -1,0 +1,5 @@
+#!/bin/sh
+# The bundle sits in packaging/ inside the project: Contents/MacOS -> bundle -> packaging -> project.
+project=$(cd "$(dirname "$0")/../../../.." && pwd)
+python="$project/.venv/bin/python"
+exec "$python" "$project/app.py"

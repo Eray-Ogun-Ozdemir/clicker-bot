@@ -22,3 +22,7 @@ Items 1 to 8 are done. The open work is tracked in issues:
 - [#16](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/16): record hover, scroll and other keys, which can already be added by hand.
 - [#38](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/38): run collections on a schedule and report the results.
 - [#39](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/39): import Java (Selenium) test scenarios as flows.
+- [#43](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/43): group assets, browser scripts and packaging files into folders.
+- [#44](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/44): split recorder.py into file format, credentials and playback modules.
+- [#45](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/45): turn app.py's main() into a class and share the segmented control.
+- [#46](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/46): build a field's selector once per focus instead of on every keystroke.
