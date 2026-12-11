@@ -49,7 +49,7 @@ def test_steps_keep_fallbacks_ending_with_the_page_path(site, record):
 
 
 def test_replay_survives_a_layout_change(site, record, play, tmp_path):
-    steps = recorded(site, record, PAGE, ["text=Sil", "[aria-label=Kapat]", "#sepet button"])
+    recorded(site, record, PAGE, ["text=Sil", "[aria-label=Kapat]", "#sepet button"])
     assert site.take_hits() == ["sil", "kapat", "sepet"]
     # The same controls, wrapped and reordered; the page paths no longer point at them.
     site.serve("/sayfa", HIT + """<header><nav><button aria-label="Kapat" onclick="hit('kapat')">×</button></nav></header>

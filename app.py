@@ -15,7 +15,8 @@ from mascot import Mascot
 from inspector import RecordingInspector
 from library import Library
 from sidebar import CollectionsPanel
-from recorder import SPEED_LABELS, SPEEDS, Control, load_recording, overwrite_recording, playback_cases, run, save_recording
+from flow_file import load_recording, overwrite_recording, playback_cases, save_recording
+from recorder import SPEED_LABELS, SPEEDS, Control, run
 
 def url_message():
     return t("http:// veya https:// ile başlayan bir URL gir. Örnek: https://example.com")
