@@ -47,6 +47,7 @@ PAGES = {
 class Site:
     def __init__(self):
         self.hits = []
+        self.pages = dict(PAGES)
         site = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -54,8 +55,8 @@ class Site:
                 path = self.path.split("?")[0]
                 if path == "/hit":
                     site.hits.append(self.path.split("?", 1)[1])
-                body = PAGES.get(path, "ok").encode()
-                self.send_response(200 if path in PAGES or path == "/hit" else 404)
+                body = site.pages.get(path, "ok").encode()
+                self.send_response(200 if path in site.pages or path == "/hit" else 404)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -67,6 +68,11 @@ class Site:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}/"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def serve(self, path, html):
+        """Serve html at path (until the next test); returns the page's address."""
+        self.pages[path] = "<!doctype html><meta charset=utf-8>" + html
+        return self.url + path.lstrip("/")
 
     def take_hits(self):
         hits, self.hits = self.hits, []

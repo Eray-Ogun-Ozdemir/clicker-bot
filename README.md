@@ -97,6 +97,18 @@ When you close a tab or popup other than the first one while recording, a **Sekm
 
 The inspector shows the tab before a step's target, such as `Sekme 2 · #name`. In flows that use more than one tab, **Düzenle** has a **Sekme** (Tab) field, and a new step starts in the tab of the step next to it.
 
+### How steps find their target
+
+Each recorded step keeps a selector for the element it acts on. The recorder picks the most stable one it can find, in this order:
+
+1. A test id such as `data-testid`, `data-test`, `data-qa` or `data-cy`.
+2. An `id` or `name` that looks hand-written. Ids that frameworks generate, such as `ember123` or `:r1:`, are skipped because they change between visits.
+3. The element's role and visible name, such as `role=button[name="Kaydet"i]` or `role=textbox[name="E-posta"i]`. The name comes from the element's text, its `<label>`, `aria-label` or placeholder. Case is ignored.
+4. A path from the nearest parent with a stable id, such as `form[id=login] > button:nth-of-type(1)`.
+5. As a last resort, a path from the top of the page.
+
+A step also keeps up to two **fallback** selectors from further down the list. When a step's selector finds no element, or more than one, playback waits up to 2 seconds for it, then tries the fallbacks and notes in the log which one it used. The inspector marks steps that rely on a path from the top of the page with ⚠, because any change to the page's layout can break them. Editing a step's selector removes its fallbacks.
+
 ### Account details
 
 Under **Hesap bilgileri** you can enter a username and password before recording; they need an `https://` starting URL. When you focus a username or password field on that site, Clicker Bot fills it in.
@@ -207,6 +219,7 @@ The `tests/` folder holds a pytest suite. Browser tests record and replay flows 
 - new tabs, popups and closing them;
 - **Bitir**, **İptal** and **Durdur**;
 - clicks under the control bar;
+- selectors and fallbacks, including after a layout change;
 - failures and test data.
 
 Other tests check recording files, the inspector, collections, the terms of use, the command line and that every Turkish string has an English translation. Tests use a temporary settings folder, so your own settings and collections are never touched.

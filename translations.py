@@ -91,6 +91,9 @@ EN = {
     "Sayfa": "Page",
     "Sekme {tab} · {target}": "Tab {tab} · {target}",
     "Sekme {tab}": "Tab {tab}",
+    "Konuma bağlı seçici: sayfa düzeni değişince bozulabilir.":
+        "Position-based selector: it can break when the page layout changes.",
+    "Bulunamazsa {count} yedek seçici denenir.": "If it is not found, {count} fallback selectors are tried.",
     "Parola girilmemiş": "No password entered",
     "Cihazda saklanan parola": "Password stored on this device",
     "Görünene kadar · en fazla {seconds} sn": "Until visible · up to {seconds} s",
@@ -268,6 +271,8 @@ EN = {
     "Hedef {seconds} sn içinde hazır olmadı: {selector}": "The target was not ready within {seconds} s: {selector}",
     "{seconds} sn içinde {tab}. sekme açılmadı.": "Tab {tab} did not open within {seconds} s.",
     "{tab}. sekme bu adımdan önce kapandı.": "Tab {tab} closed before this step.",
+    "{index}. adımın hedefi bulunamadı; yedek seçici kullanıldı: {selector}":
+        "The target of step {index} was not found; a fallback selector was used: {selector}",
     "Sayfa {seconds} sn içinde beklenen adrese geçmedi: {url}":
         "The page did not reach the expected address within {seconds} s: {url}",
     "Sürüklenecek hedef veya bırakılacak yer {seconds} sn içinde hazır olmadı: {source} → {target}":
@@ -289,6 +294,7 @@ EN = {
     "{index}. adım geçersiz.": "Step {index} is invalid.",
     "{index}. adımın bekleme süresi geçersiz.": "Step {index} has an invalid wait time.",
     "{index}. adımın sekme numarası geçersiz.": "Step {index} has an invalid tab number.",
+    "{index}. adımın yedek seçicileri geçersiz.": "Step {index} has invalid fallback selectors.",
     "{index}. adımın ({name}) bilgileri eksik veya geçersiz.": "Step {index} ({name}) is missing details or invalid.",
     "{index}. adımdaki doğrulama eksik.": "The check in step {index} is incomplete.",
     "Zaman aşımı 0 ile {limit} sn arasında olmalı.": "The timeout must be between 0 and {limit} s.",

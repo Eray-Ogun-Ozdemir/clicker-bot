@@ -21,6 +21,7 @@ DEFAULT_TIMEOUT = 5  # seconds each step may wait for its page and target
 MAX_TIMEOUT = 300
 MAX_HOLD = 30  # seconds a hold step may keep the mouse button down
 KEEP_SCREENSHOTS = 5  # failure screenshots kept per recording
+MAX_FALLBACKS = 5  # fallback selectors a step may keep
 ACTION_LABELS = {"click": "Tıklama", "input": "Yazı", "select": "Liste seçimi", "keydown": "Enter",
                  "password": "Parola", "wait": "Bekleme", "sleep": "Sabit bekleme", "assert": "Doğrulama", "scroll": "Kaydırma",
                  "hover": "Üzerine gelme", "hold": "Basılı tutma", "dblclick": "Çift tıklama",
@@ -222,6 +223,12 @@ def format_seconds(value):
     return f"{value:g}"
 
 
+def fragile_selector(selector):
+    """Whether a selector finds its element only by its position from the top of the page, so any
+    change to the page's layout can break it."""
+    return selector.startswith("html > ")
+
+
 def step_tab(step):
     """The browser tab a step acts in, counted from 1 in the order the tabs opened; 1 when not set."""
     return step.get("tab", 1)
@@ -281,7 +288,7 @@ def play(page, step, timeout=DEFAULT_TIMEOUT, stopped=lambda: False):
         verify(page, step, timeout, stopped)
         return
     try:
-        perform(page, step, timeout * 1000)
+        return perform(page, step, timeout * 1000)
     except PlaywrightTimeout:
         seconds = format_seconds(timeout)
         if step["action"] != "wait" and page.url != step["url"]:
@@ -323,13 +330,48 @@ def verify(page, step, timeout, stopped):
                       t("{selector} içinde \"{value}\"", selector=step["selector"], value=step["expected"]), actual)
 
 
+# How long playback looks only for a step's own selector before it also tries the fallbacks, so a
+# fallback never wins just because the page is still loading the real target.
+FALLBACK_GRACE = 2  # seconds, or 40% of the step timeout when that is shorter
+
+
+def locate(page, step, timeout):
+    """The step's target and the selector that found it: its own selector, or the first fallback that
+    finds exactly one element once the selector does not. timeout is in milliseconds."""
+    choices = [step["selector"], *step.get("fallbacks", [])]
+    if len(choices) == 1:
+        return page.locator(choices[0]), choices[0]
+    started = time.monotonic()
+    grace = min(FALLBACK_GRACE, timeout / 1000 * 0.4)
+    while True:
+        waited = time.monotonic() - started
+        for choice in choices if waited >= grace else choices[:1]:
+            try:
+                if page.locator(choice).count() == 1:
+                    return page.locator(choice), choice
+            except PlaywrightError:  # the page is navigating, or cannot read this selector
+                pass
+        if waited >= timeout / 1000:
+            break
+        page.wait_for_timeout(100)
+    # Several matches for the selector itself: a click falls back to the recorded position.
+    if page.locator(step["selector"]).count() > 1:
+        return page.locator(step["selector"]), step["selector"]
+    raise PlaywrightTimeout("no selector found the target")
+
+
 def perform(page, step, timeout):
-    target = page.locator(step["selector"])
+    """Run one step; returns the selector that found its target, when it has one."""
     if step["action"] == "wait":
         # Several matches are fine: the step only waits until one of them shows up.
-        target.first.wait_for(state="visible", timeout=timeout)
-        return
+        page.locator(step["selector"]).first.wait_for(state="visible", timeout=timeout)
+        return None
     page.wait_for_url(lambda url: url == step["url"], timeout=timeout)
+    used = None
+    if step["selector"]:
+        target, used = locate(page, step, timeout)
+    else:
+        target = page.locator(step["selector"])
     if step["action"] == "password":
         origin = origin_of(step["url"])
         password = credential_store().get_password(credential_service(step["url"]), step["credential"])
@@ -382,6 +424,7 @@ def perform(page, step, timeout):
             page.mouse.click(step["x"], step["y"])
     else:
         raise ValueError(t("Bilinmeyen işlem"))
+    return used
 
 
 def main():
@@ -524,6 +567,10 @@ def load_recording(file):
         if not isinstance(step, dict) or not all(isinstance(step.get(k), str)
                                                 for k in ("action", "selector", "url")):
             raise ValueError(t("{index}. adım geçersiz.", index=index))
+        fallbacks = step.get("fallbacks", [])
+        if not (isinstance(fallbacks, list) and len(fallbacks) <= MAX_FALLBACKS
+                and all(isinstance(f, str) and f.strip() for f in fallbacks)):
+            raise ValueError(t("{index}. adımın yedek seçicileri geçersiz.", index=index))
         if "tab" in step and not valid_tab(step["tab"]):
             raise ValueError(t("{index}. adımın sekme numarası geçersiz.", index=index))
         if "timeout" in step and not (step["action"] == "wait" and valid_timeout(step["timeout"])):
@@ -644,8 +691,10 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                 add(step)
 
             def with_tab(new, source):
-                if "tab" in source:
-                    new["tab"] = source["tab"]
+                """new, with the tab and fallback selectors of the step capture.js reported."""
+                for key in ("tab", "fallbacks"):
+                    if key in source:
+                        new[key] = source[key]
                 return new
 
             def add(step):
@@ -706,7 +755,11 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                         overlay(current, "visible", False)
                     # A fixed wait counts on the first tab, which stays open for the whole playback;
                     # the last tab may be a popup that closes itself during the wait.
-                    play(page if step["action"] == "sleep" else current, step, timeout, lambda: control.stopped)
+                    used = play(page if step["action"] == "sleep" else current, step, timeout,
+                                lambda: control.stopped)
+                    if used and used != step["selector"]:
+                        status(t("{index}. adımın hedefi bulunamadı; yedek seçici kullanıldı: {selector}",
+                                 index=index, selector=used))
                 except Exception as exc:
                     if control.stopped:  # the page was closed or stop was pressed mid-step
                         break

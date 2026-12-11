@@ -24,7 +24,7 @@ VALID = [
     step("dblclick"), step("rightclick"), step("press", selector="", key="Tab"), step("drag", to="#b"),
     step("wait", timeout=10), step("sleep", selector="", seconds=2),
     step("assert", kind="text", expected="Merhaba"), step("assert", kind="url", selector="", expected=URL),
-    step("click", tab=2), step("close", selector="", tab=3),
+    step("click", tab=2), step("close", selector="", tab=3), step("click", fallbacks=["#b", "html > body"]),
 ]
 
 
@@ -47,6 +47,9 @@ def test_every_step_type_loads(tmp_path):
     (step("click", tab="2"), "1. adımın sekme numarası geçersiz."),
     (step("click", tab=True), "1. adımın sekme numarası geçersiz."),
     (step("click", timeout=5), "1. adımın bekleme süresi geçersiz."),
+    (step("click", fallbacks="#b"), "1. adımın yedek seçicileri geçersiz."),
+    (step("click", fallbacks=["#b", " "]), "1. adımın yedek seçicileri geçersiz."),
+    (step("click", fallbacks=["#b"] * 6), "1. adımın yedek seçicileri geçersiz."),
     (step("assert", kind="text", expected=""), "1. adımdaki doğrulama eksik."),
     ({"action": "click"}, "1. adım geçersiz."),
 ])

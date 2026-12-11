@@ -3,21 +3,124 @@
   // one, so listen on the window (which stays) rather than the document (which is replaced), once.
   if (window !== top || window.__clickerBotCapture) return;
   window.__clickerBotCapture = true;
-  function selector(el) {
-    if (el === document.documentElement) return 'html';
-    for (const key of ['data-testid', 'id', 'name']) {
-      const value = el.getAttribute(key);
-      if (!value) continue;
-      const css = el.localName + '[' + key + '=' + CSS.escape(value) + ']';
-      if (document.querySelectorAll(css).length === 1) return css;
+  // Selectors, most stable first: a test id, an id or name that looks hand-written, the element's
+  // role and visible name (found with Playwright's role= selector), a path from the nearest
+  // ancestor with a stable id, and last the path from the top of the page, which breaks as soon
+  // as the layout changes. A step keeps the first as its selector and up to two others as
+  // fallbacks, which playback tries when the selector no longer finds exactly one element.
+  const TEST_IDS = ['data-testid', 'data-test-id', 'data-test', 'data-qa', 'data-cy'];
+  // Ids and names that frameworks generate change between visits or builds.
+  const generated = value => /\d{3,}|[0-9a-f]{8}|^[\d:_-]|:/i.test(value) ||
+    /^(ember|yui|ext-gen|mui-|react-select-|radix-|headlessui-|downshift-|rc-)/i.test(value);
+  const unique = css => {
+    try { return document.querySelectorAll(css).length === 1; } catch { return false; }
+  };
+  const clean = text => (text || '').replace(/\s+/g, ' ').trim();
+  const visible = el => el.getClientRects().length > 0;
+  const ROLES = ['button', 'link', 'textbox', 'searchbox', 'spinbutton', 'checkbox', 'radio', 'combobox',
+                 'listbox', 'slider', 'switch', 'tab', 'menuitem', 'option'];
+  const INPUT_ROLES = {button: 'button', submit: 'button', reset: 'button', image: 'button', checkbox: 'checkbox',
+                       radio: 'radio', search: 'searchbox', number: 'spinbutton', range: 'slider', text: 'textbox',
+                       email: 'textbox', tel: 'textbox', url: 'textbox'};
+  function roleOf(el) {
+    const explicit = (el.getAttribute('role') || '').trim().split(/\s+/)[0];
+    if (ROLES.includes(explicit)) return explicit;
+    if (explicit) return null;  // a role we do not name selectors by
+    const tag = el.localName;
+    if (tag === 'button') return 'button';
+    if (tag === 'a') return el.hasAttribute('href') ? 'link' : null;
+    if (tag === 'textarea') return 'textbox';
+    if (tag === 'select') return el.multiple || el.size > 1 ? 'listbox' : 'combobox';
+    if (tag !== 'input') return null;
+    if (el.hasAttribute('list')) return 'combobox';
+    return INPUT_ROLES[(el.getAttribute('type') || 'text').toLowerCase()] || null;
+  }
+  // The text of a label without the controls inside it, such as a select's options.
+  function labelText(label) {
+    const copy = label.cloneNode(true);
+    copy.querySelectorAll('input,select,textarea,button').forEach(control => control.remove());
+    return clean(copy.textContent);
+  }
+  // Close to the accessible name the browser computes; when they differ, the role selector finds
+  // nothing or several elements on replay and the fallbacks take over.
+  function nameOf(el) {
+    const ids = el.getAttribute('aria-labelledby');
+    if (ids) {
+      const text = clean(ids.split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' '));
+      if (text) return text;
     }
-    const path = [];
-    while (el && el !== document.documentElement) {
+    const aria = clean(el.getAttribute('aria-label'));
+    if (aria) return aria;
+    if (el.matches('input[type=button],input[type=submit],input[type=reset]')) return clean(el.value);
+    if (el.matches('input[type=image]')) return clean(el.alt);
+    if (el.matches('input,select,textarea')) {
+      const labels = [...(el.labels || [])].map(labelText).filter(Boolean);
+      return labels.length ? labels.join(' ') : clean(el.title) || clean(el.placeholder);
+    }
+    return clean(el.textContent) || clean(el.title);
+  }
+  // CSS-generated text, such as an icon font's glyph, is part of the browser's name but not of ours.
+  const GENERATED_NONE = ['none', 'normal', '""', "''"];
+  function decorated(el) {
+    return [el, ...el.querySelectorAll('*')].slice(0, 50).some(node =>
+      ['::before', '::after'].some(part => !GENERATED_NONE.includes(getComputedStyle(node, part).content)));
+  }
+  function roleSelector(el) {
+    const role = roleOf(el);
+    const name = role && !el.hasAttribute('aria-label') && decorated(el) ? '' : role && nameOf(el);
+    if (!name || name.length > 60) return null;  // long texts change too often to find an element by
+    const lower = name.toLowerCase();
+    const same = [...document.querySelectorAll('button,a[href],input,select,textarea,[role]')]
+      .filter(other => roleOf(other) === role && visible(other) && nameOf(other).toLowerCase() === lower);
+    return same.length === 1 && same[0] === el ? 'role=' + role + '[name=' + JSON.stringify(name) + 'i]' : null;
+  }
+  // An attribute selector that finds only this element and does not look generated.
+  function stableAttribute(el) {
+    for (const key of [...TEST_IDS, 'id', 'name']) {
+      const value = el.getAttribute(key);
+      if (!value || (key === 'id' || key === 'name') && generated(value)) continue;
+      const css = el.localName + '[' + key + '=' + CSS.escape(value) + ']';
+      if (unique(css)) return css;
+    }
+    return null;
+  }
+  function path(el, stop) {
+    const parts = [];
+    while (el && el !== stop && el !== document.documentElement) {
       const siblings = [...el.parentElement.children].filter(n => n.localName === el.localName);
-      path.unshift(el.localName + ':nth-of-type(' + (siblings.indexOf(el) + 1) + ')');
+      parts.unshift(el.localName + ':nth-of-type(' + (siblings.indexOf(el) + 1) + ')');
       el = el.parentElement;
     }
-    return 'html > ' + path.join(' > ');
+    return parts.join(' > ');
+  }
+  function anchoredPath(el) {
+    for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+      const base = stableAttribute(node);
+      if (!base) continue;
+      const css = base + ' > ' + path(el, node);
+      if (unique(css)) return css;
+    }
+    return null;
+  }
+  function candidates(el) {
+    if (el === document.documentElement) return ['html'];
+    const found = [];
+    for (const key of [...TEST_IDS, 'id', 'name']) {
+      const value = el.getAttribute(key);
+      if (!value || (key === 'id' || key === 'name') && generated(value)) continue;
+      const css = el.localName + '[' + key + '=' + CSS.escape(value) + ']';
+      if (unique(css)) found.push(css);
+    }
+    found.push(roleSelector(el), anchoredPath(el), 'html > ' + path(el, null));
+    return [...new Set(found.filter(Boolean))];
+  }
+  const selector = el => candidates(el)[0];
+  // A step's selector and fallbacks; the page path, when it is not the selector, is always the last fallback.
+  function target(el) {
+    const [first, ...rest] = candidates(el);
+    if (!rest.length) return {selector: first};
+    const fallbacks = rest.length > 2 ? [rest[0], rest[rest.length - 1]] : rest;
+    return {selector: first, fallbacks};
   }
   window.addEventListener('focusin', event => {
     const el = event.target;
@@ -26,7 +129,7 @@
     if (el.type === 'password') kind = 'password';
     else if (['text', 'email'].includes(el.type) &&
              (el.type === 'email' || /username|user.name|login|email/i.test([el.autocomplete, el.id, el.name].join(' ')))) kind = 'username';
-    if (kind) window.recordAction({action: 'accountFocus', kind, selector: selector(el), url: location.href});
+    if (kind) window.recordAction({action: 'accountFocus', kind, ...target(el), url: location.href});
   }, true);
   // A press held still for HOLD_MS becomes a hold step, and one moved over DRAG_MOVE onto another
   // element becomes a drag step, instead of a click.
@@ -42,8 +145,8 @@
   }
   const ignored = el => !(el instanceof Element) || el.localName === 'clicker-bot-overlay' ||
                         el === document.body || el === document.documentElement;
-  function recordDrag(source, target) {
-    window.recordAction({action: 'drag', url: location.href, selector: source, to: selector(anchor(target)),
+  function recordDrag(source, dropped) {
+    window.recordAction({action: 'drag', url: location.href, ...source, to: selector(anchor(dropped)),
                          tag: 'drag'});
   }
   window.addEventListener('pointerdown', event => {
@@ -51,7 +154,7 @@
     press = event.isTrusted && event.button === 0 && !ignored(el)
       ? {target: el, x: event.clientX, y: event.clientY, at: performance.now(),
          // Taken now: the element may move or be re-rendered while it is dragged.
-         source: selector(anchor(el)),
+         source: target(anchor(el)),
          canDrag: !el.closest('input,textarea,select,[contenteditable=""],[contenteditable=true]')}
       : null;
   }, true);
@@ -74,7 +177,7 @@
     if (held < HOLD_MS || moved > HOLD_MOVE) return;
     skipClickUntil = performance.now() + 400;  // the click the browser fires on release
     const el = start.target.closest('button,a,input,select,textarea,[role=button]') || start.target;
-    window.recordAction({action: 'hold', url: location.href, selector: selector(el), tag: el.localName,
+    window.recordAction({action: 'hold', url: location.href, ...target(el), tag: el.localName,
                          duration: Math.min(30, Math.round(held / 100) / 10)});
   }, true);
   // Native (HTML5) drag and drop: the browser sends no pointerup or click for it.
@@ -82,7 +185,7 @@
     press = null;
     const el = event.isTrusted && !ignored(event.target) ? anchor(event.target) : null;
     // Where it sat, to notice lists that move the item while it is dragged (SortableJS and the like).
-    html5 = el && {el, source: selector(el), parent: el.parentElement, index: indexIn(el)};
+    html5 = el && {el, source: target(el), parent: el.parentElement, index: indexIn(el)};
     lastOver = null;
   }, true);
   window.addEventListener('dragover', event => {
@@ -99,7 +202,7 @@
     // record its new place instead; on replay, drop onto whatever holds that place.
     const now = indexIn(el);
     if (parent && el.parentElement === parent && now !== index && now >= 0)
-      return window.recordAction({action: 'drag', url: location.href, selector: source,
+      return window.recordAction({action: 'drag', url: location.href, ...source,
                                   to: selector(parent) + ' > :nth-child(' + (now + 1) + ')', tag: 'drag'});
     if (target && !el.contains(target)) recordDrag(source, target);
   }
@@ -136,7 +239,7 @@
       if (/cc-|one-time-code|password/i.test(el.autocomplete)) return;
       step.value = el.value;
     }
-    Object.assign(step, {selector: selector(el), tag: el.localName});
+    Object.assign(step, target(el), {tag: el.localName});
     window.recordAction(step);
   }
   for (const event of ['click', 'input', 'change', 'keydown']) window.addEventListener(event, record, true);

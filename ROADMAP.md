@@ -19,6 +19,7 @@ Items 1 to 8 are done. The open work is tracked in issues:
 
 - [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13): verify the Windows build and credential flow.
 - [#14](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/14): actions inside iframes.
-- [#15](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/15): selectors that survive layout changes.
 - [#16](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/16): record hover, scroll and other keys, which can already be added by hand.
 - [#17](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/17): playback speed and headless playback.
+- [#38](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/38): run collections on a schedule and report the results.
+- [#39](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/39): import Java (Selenium) test scenarios as flows.
