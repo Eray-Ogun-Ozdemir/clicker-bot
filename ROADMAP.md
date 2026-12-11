@@ -17,7 +17,6 @@ These are proposed improvements, ordered by the value they bring to recording, e
 
 Items 1 to 8 are done. The open work is tracked in issues:
 
-- [#11](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/11): an automated record-and-replay test suite and CI.
 - [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13): verify the Windows build and credential flow.
 - [#14](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/14): actions inside iframes.
 - [#15](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/15): selectors that survive layout changes.
