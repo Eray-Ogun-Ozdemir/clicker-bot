@@ -16,7 +16,9 @@ from playwright.sync_api import Error as PlaywrightError, TimeoutError as Playwr
 
 
 CLICK_COORDINATES = ("x", "y", "scrollX", "scrollY")
-OVERLAY = Path(__file__).with_name("overlay.js")
+# Scripts injected into every page of the browser: the control bar, and the recorder.
+OVERLAY = Path(__file__).parent / "web" / "overlay.js"
+CAPTURE = Path(__file__).parent / "web" / "capture.js"
 DEFAULT_TIMEOUT = 5  # seconds each step may wait for its page and target
 MAX_TIMEOUT = 300
 MAX_HOLD = 30  # seconds a hold step may keep the mouse button down
@@ -720,7 +722,7 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     steps.append(step)
 
             context.expose_binding("recordAction", capture)
-            context.add_init_script(path=Path(__file__).with_name("capture.js"))
+            context.add_init_script(path=CAPTURE)
         page.goto(data["url"], wait_until="domcontentloaded")
         if recording:
             status(t("Kayıt başladı. Bitirmek için tarayıcıdaki Bitir düğmesini kullan."))

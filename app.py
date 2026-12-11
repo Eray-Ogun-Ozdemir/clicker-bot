@@ -24,7 +24,7 @@ def url_message():
 def main():
     root = tk.Tk()
     root.title("Clicker Bot")
-    logo_path = Path(__file__).with_name("logo.png")
+    logo_path = Path(__file__).parent / "assets" / "logo.png"
     if logo_path.is_file():
         logo = tk.PhotoImage(file=str(logo_path))
         root.iconphoto(True, logo)

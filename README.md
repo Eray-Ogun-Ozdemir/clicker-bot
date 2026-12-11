@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" alt="Clicker Bot llama" width="140">
+  <img src="assets/logo.png" alt="Clicker Bot llama" width="140">
 </p>
 
 <h1 align="center">Clicker Bot</h1>
@@ -26,23 +26,23 @@ Clicker Bot saves every flow as a local JSON file with a starting URL, a viewpor
 
 <table>
   <tr>
-    <td><img src="mascot/recording.png" alt="Llama holding a camera" width="72"></td>
+    <td><img src="assets/mascot/recording.png" alt="Llama holding a camera" width="72"></td>
     <td><b>Record in Chrome.</b> Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go, across new tabs and popups. A red frame and an in-browser bar let you finish or cancel.</td>
   </tr>
   <tr>
-    <td><img src="mascot/tap.png" alt="Llama tapping its foot" width="72"></td>
+    <td><img src="assets/mascot/tap.png" alt="Llama tapping its foot" width="72"></td>
     <td><b>Edit or build by hand.</b> Inspect, reorder and edit steps, or start from an empty flow and add any of 16 kinds of steps from a menu.</td>
   </tr>
   <tr>
-    <td><img src="mascot/playing.png" alt="Llama holding a tablet" width="72"></td>
+    <td><img src="assets/mascot/playing.png" alt="Llama holding a tablet" width="72"></td>
     <td><b>Replay with checks.</b> Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional. Play faster, or without a browser window.</td>
   </tr>
   <tr>
-    <td><img src="mascot/hourglass.png" alt="Llama holding an hourglass" width="72"></td>
+    <td><img src="assets/mascot/hourglass.png" alt="Llama holding an hourglass" width="72"></td>
     <td><b>One flow, many scenarios.</b> Write <code>{{variables}}</code> in steps, fill a test data table and play every scenario in turn with a pass/fail summary.</td>
   </tr>
   <tr>
-    <td><img src="mascot/idle.png" alt="Llama holding a cup of tea" width="72"></td>
+    <td><img src="assets/mascot/idle.png" alt="Llama holding a cup of tea" width="72"></td>
     <td><b>Stay organised.</b> Group flows into collections in the sidebar and open them by name. Passwords stay in the system keychain, never in the file.</td>
   </tr>
 </table>
@@ -60,7 +60,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-After setup you can also open **Clicker Bot.app** from the project directory. Its launcher uses the adjacent virtual environment.
+After setup you can also open **Clicker Bot.app** from the `packaging` folder. Its launcher uses the project's virtual environment, so keep the app inside the project.
 
 **Windows.** From Command Prompt, install the dependencies and Playwright's Chromium:
 
@@ -73,7 +73,7 @@ py -3 -m venv .venv
 
 The first time Clicker Bot opens, it shows the [terms of use](TERMS.md) and asks you to accept them; it can't be used until you do. It asks again whenever the terms change. **Kullanım koşulları** in the bottom bar shows them again at any time.
 
-To build a standalone executable, run `build-windows.cmd`. It packages Chromium and the mascot images into `dist\ClickerBot.exe`. The Windows build has not been re-verified since recent changes; see [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13).
+To build a standalone executable, run `packaging\build-windows.cmd`. It packages Chromium and the mascot images into `dist\ClickerBot.exe`. The Windows build has not been re-verified since recent changes; see [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13).
 
 ## Record a flow
 
@@ -253,7 +253,7 @@ Clicker Bot follows the system appearance: macOS **Açık**, **Koyu** and **Otom
 
 The llama has a pose for each state:
 
-| <img src="mascot/idle.png" width="64" alt=""> | <img src="mascot/recording.png" width="64" alt=""> | <img src="mascot/playing.png" width="64" alt=""> | <img src="mascot/playing_tv.png" width="64" alt=""> | <img src="mascot/fail.png" width="64" alt=""> | <img src="mascot/sleep.png" width="64" alt=""> |
+| <img src="assets/mascot/idle.png" width="64" alt=""> | <img src="assets/mascot/recording.png" width="64" alt=""> | <img src="assets/mascot/playing.png" width="64" alt=""> | <img src="assets/mascot/playing_tv.png" width="64" alt=""> | <img src="assets/mascot/fail.png" width="64" alt=""> | <img src="assets/mascot/sleep.png" width="64" alt=""> |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | Idle, with tea | Recording | Playing | Playing for over 10 s | Error | Asleep |
 
@@ -267,14 +267,16 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `recorder.py` | Recording, playback, steps, checks, variables and the command line |
 | `inspector.py` | The inspector window, the step and test data dialogs |
 | `sidebar.py`, `library.py` | The collections tree and its `collections.json` storage |
-| `capture.js` | Records actions in the page, including holds and drags |
-| `overlay.js` | The red frame and the in-browser control bar |
+| `web/capture.js` | Records actions in the page, picks selectors and fallbacks |
+| `web/overlay.js` | The red frame and the in-browser control bar |
 | `theme.py` | Light and dark palettes, fonts and button styles |
 | `i18n.py`, `translations.py` | The interface language and the English text for every Turkish string |
-| `mascot.py`, `mascot/` | The llama and its poses |
+| `mascot.py`, `assets/mascot/` | The llama and its poses |
+| `assets/logo.png` | The app and README logo |
 | `mac_credentials.py` | macOS Keychain access for stored passwords |
 | `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |
-| `build-windows.cmd` | Builds `dist\ClickerBot.exe` on Windows |
+| `packaging/Clicker Bot.app` | macOS launcher for the project's virtual environment |
+| `packaging/build-windows.cmd` | Builds `dist\ClickerBot.exe` on Windows |
 | `tests/`, `requirements-dev.txt` | The test suite, its local test website and the extra packages it needs |
 | `.github/workflows/tests.yml` | Runs the tests on every pull request into `main` |
 
