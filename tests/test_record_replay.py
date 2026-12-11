@@ -2,6 +2,8 @@
 import threading
 import time
 
+import flow_file
+import playback
 import recorder
 from conftest import bar_button
 
@@ -145,7 +147,7 @@ def test_failed_text_check_shows_expected_and_actual(site, flow, play):
                             "expected": "Başka"}], timeout=1)
     try:
         play(file)
-    except recorder.StepFailure as exc:
+    except playback.StepFailure as exc:
         assert exc.expected == '#gonder içinde "Başka"' and exc.actual == '"Gönder"'
     else:
         raise AssertionError("the check should fail")
@@ -155,7 +157,7 @@ def test_variables_fill_each_scenario(site, flow, play):
     file = flow(site.url, [{"action": "input", "url": site.url, "selector": "#ad", "value": "{{ad}}"},
                            {"action": "click", "url": site.url, "selector": "#gonder"}],
                 testData=[{"ad": "Ada"}, {"ad": "Can"}])
-    cases = recorder.playback_cases(recorder.load_recording(file))
+    cases = flow_file.playback_cases(flow_file.load_recording(file))
     assert [number for number, _ in cases] == [1, 2]
     for _, data in cases:
         assert play(file, data=data)[0] is True

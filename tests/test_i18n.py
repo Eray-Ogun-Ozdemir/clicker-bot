@@ -6,12 +6,13 @@ from pathlib import Path
 import pytest
 
 import i18n
+import flow_file
 import recorder
 from i18n import t
 from translations import EN
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["app.py", "inspector.py", "recorder.py", "sidebar.py", "library.py", "terms.py", "i18n.py"]
+SOURCES = ["app.py", "inspector.py", "recorder.py", "flow_file.py", "credentials.py", "playback.py", "sidebar.py", "library.py", "terms.py", "i18n.py"]
 
 
 def source_strings():
@@ -22,7 +23,7 @@ def source_strings():
             if (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "t" and node.args
                     and isinstance(node.args[0], ast.Constant)):
                 found.add(node.args[0].value)
-    return found | set(recorder.ACTION_LABELS.values())
+    return found | set(flow_file.ACTION_LABELS.values())
 
 
 def fields(text):
@@ -61,9 +62,9 @@ def test_english_text(english):
     assert t("{index}/{total}. adım · {name}", index=1, total=2, name="x") == "Step 1/2 · x"
     assert t("Bu metin sözlükte yok") == "Bu metin sözlükte yok"  # falls back to Turkish
     assert recorder.overlay_text()["stop"] == "Stop"
-    assert recorder.step_label({"action": "close"}) == "Close tab"
+    assert flow_file.step_label({"action": "close"}) == "Close tab"
 
 
 def test_turkish_text_is_the_source():
     assert t("{count} adım kaydedildi: {file}", count=2, file="a.json") == "2 adım kaydedildi: a.json"
-    assert recorder.step_label({"action": "assert", "kind": "url"}) == "Adres doğrulaması"
+    assert flow_file.step_label({"action": "assert", "kind": "url"}) == "Adres doğrulaması"

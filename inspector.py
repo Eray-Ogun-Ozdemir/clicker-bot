@@ -8,10 +8,10 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 import theme
 from i18n import t
 from sidebar import ask_collection_name
-from recorder import (ACTION_LABELS, CLICK_COORDINATES, DEFAULT_TIMEOUT, MAX_HOLD, MAX_TIMEOUT, PAGE_ACTIONS,
-                      delete_credentials, format_seconds, fragile_selector, missing_credentials, origin_of, overwrite_recording,
-                      save_credentials, save_recording, step_label, step_tab, step_variables,
-                      stored_credentials, valid_timeout)
+from credentials import delete_credentials, missing_credentials, origin_of, save_credentials, stored_credentials
+from flow_file import (ACTION_LABELS, CLICK_COORDINATES, DEFAULT_TIMEOUT, MAX_HOLD, MAX_TIMEOUT, PAGE_ACTIONS,
+                       format_seconds, fragile_selector, overwrite_recording, save_recording, step_label, step_tab,
+                       step_variables, valid_timeout)
 
 
 def parse_seconds(text, limit=MAX_TIMEOUT):

@@ -264,7 +264,10 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | File | Purpose |
 | --- | --- |
 | `app.py` | Main window: starting URL, preparation mode, account details, log and sidebar |
-| `recorder.py` | Recording, playback, steps, checks, variables and the command line |
+| `recorder.py` | Records and plays a flow in the browser, and the command line |
+| `flow_file.py` | The recording file: step kinds, validation, saving and test data variables |
+| `playback.py` | Plays one step: finds its tab and target, acts and checks the result |
+| `credentials.py`, `mac_credentials.py` | Stored passwords in the macOS Keychain or Windows Credential Manager |
 | `inspector.py` | The inspector window, the step and test data dialogs |
 | `sidebar.py`, `library.py` | The collections tree and its `collections.json` storage |
 | `web/capture.js` | Records actions in the page, picks selectors and fallbacks |
@@ -273,7 +276,6 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `i18n.py`, `translations.py` | The interface language and the English text for every Turkish string |
 | `mascot.py`, `assets/mascot/` | The llama and its poses |
 | `assets/logo.png` | The app and README logo |
-| `mac_credentials.py` | macOS Keychain access for stored passwords |
 | `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |
 | `packaging/Clicker Bot.app` | macOS launcher for the project's virtual environment |
 | `packaging/build-windows.cmd` | Builds `dist\ClickerBot.exe` on Windows |
