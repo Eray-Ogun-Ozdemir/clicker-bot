@@ -22,6 +22,9 @@ MAX_TIMEOUT = 300
 MAX_HOLD = 30  # seconds a hold step may keep the mouse button down
 KEEP_SCREENSHOTS = 5  # failure screenshots kept per recording
 MAX_FALLBACKS = 5  # fallback selectors a step may keep
+# Seconds between steps, drawn at random within the range so a playback paces like a person.
+SPEEDS = {"normal": (1, 2), "fast": (0.2, 0.5), "instant": (0, 0)}
+SPEED_LABELS = {"normal": "Normal", "fast": "Hızlı", "instant": "Beklemesiz"}
 ACTION_LABELS = {"click": "Tıklama", "input": "Yazı", "select": "Liste seçimi", "keydown": "Enter",
                  "password": "Parola", "wait": "Bekleme", "sleep": "Sabit bekleme", "assert": "Doğrulama", "scroll": "Kaydırma",
                  "hover": "Üzerine gelme", "hold": "Basılı tutma", "dblclick": "Çift tıklama",
@@ -434,8 +437,13 @@ def main():
     modes = parser.add_subparsers(dest="mode", required=True)
     record = modes.add_parser("record")
     record.add_argument("url")
-    for command in (record, modes.add_parser("play")):
+    play_command = modes.add_parser("play")
+    for command in (record, play_command):
         command.add_argument("file", type=Path)
+    play_command.add_argument("--speed", choices=list(SPEEDS), default="normal",
+                              help=t("Adımlar arasındaki bekleme: normal (1–2 sn), fast (0,2–0,5 sn), instant (yok)"))
+    play_command.add_argument("--headless", action="store_true",
+                              help=t("Tarayıcı penceresi açmadan oynat"))
     args = parser.parse_args()
     import terms  # loads tkinter through theme, so only the command line pays for it here
     if not terms.accepted():
@@ -455,7 +463,8 @@ def main():
             if caption:
                 print(f"— {caption}")
             try:
-                if not run(args.file, data=data, console=True, caption=caption):
+                if not run(args.file, data=data, console=True, caption=caption, speed=args.speed,
+                           headless=args.headless):
                     break
             except ValueError as exc:
                 raise ValueError(f"{caption} · {exc}" if caption else str(exc)) from exc
@@ -622,11 +631,15 @@ def overlay_text():
 
 
 def run(file, url_to_record=None, status=print, console=False, *, data=None, on_step=None, credentials=None,
-        control=None, caption=""):
+        control=None, caption="", speed="normal", headless=False):
     """Record into file, or play data (or the file); a playback returns False when it was stopped.
 
-    caption, such as "Senaryo 2/3", goes before the step count in the in-browser bar."""
+    caption, such as "Senaryo 2/3", goes before the step count in the in-browser bar. speed, a key of
+    SPEEDS, sets the pause between steps; headless plays without a browser window (never records)."""
     recording = url_to_record is not None
+    if speed not in SPEEDS:
+        raise ValueError(t("Bilinmeyen oynatma hızı: {speed}", speed=speed))
+    headless = headless and not recording
     if recording:
         if file.exists():
             raise ValueError(t("Bu kayıt adı kullanılıyor. Yeni bir dosya adı seç."))
@@ -640,7 +653,7 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
     state = {"text": ""}
     with sync_playwright() as driver:
         channel = "chrome" if sys.platform == "darwin" else None
-        browser = driver.chromium.launch(channel=channel, headless=False)
+        browser = driver.chromium.launch(channel=channel, headless=headless)
         # One context, so tabs and popups that a page opens get the bar, the bindings and the recorder too.
         context = browser.new_context(viewport=data["viewport"])
         tabs = Tabs(context)
@@ -731,8 +744,8 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
             total = len(data["steps"])
             current = page  # the tab the last step acted in, where the bar shows progress
             for index, step in enumerate(data["steps"], 1):
-                if index > 1:
-                    pause(page, random.uniform(1, 2), control)
+                if index > 1 and SPEEDS[speed][1]:
+                    pause(page, random.uniform(*SPEEDS[speed]), control)
                 if control.stopped:
                     break
                 if on_step:

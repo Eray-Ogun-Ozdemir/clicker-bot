@@ -57,3 +57,17 @@ def test_errors_are_reported_in_english(monkeypatch, english, tmp_path, capsys):
     with pytest.raises(SystemExit):
         main(monkeypatch, "--accept-terms", "play", str(bad))
     assert "Step 1 is invalid." in capsys.readouterr().err
+
+
+def test_play_passes_speed_and_headless(monkeypatch, flow_file, runs):
+    monkeypatch.setattr(terms, "accepted", lambda: True)
+    main(monkeypatch, "play", str(flow_file))
+    main(monkeypatch, "play", "--speed", "instant", "--headless", str(flow_file))
+    assert [(call["speed"], call["headless"]) for call in runs] == [("normal", False), ("instant", True)]
+
+
+def test_play_refuses_an_unknown_speed(monkeypatch, flow_file, runs):
+    monkeypatch.setattr(terms, "accepted", lambda: True)
+    with pytest.raises(SystemExit):
+        main(monkeypatch, "play", "--speed", "slow", str(flow_file))
+    assert runs == []

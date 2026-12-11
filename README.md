@@ -35,7 +35,7 @@ Clicker Bot saves every flow as a local JSON file with a starting URL, a viewpor
   </tr>
   <tr>
     <td><img src="mascot/playing.png" alt="Llama holding a tablet" width="72"></td>
-    <td><b>Replay with checks.</b> Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional.</td>
+    <td><b>Replay with checks.</b> Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional. Play faster, or without a browser window.</td>
   </tr>
   <tr>
     <td><img src="mascot/hourglass.png" alt="Llama holding an hourglass" width="72"></td>
@@ -86,6 +86,12 @@ To build a standalone executable, run `build-windows.cmd`. It packages Chromium 
    Links that open a new tab and popup windows are followed too; see [New tabs and popups](#new-tabs-and-popups). Actions inside iframes are not recorded yet ([#14](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/14)).
 4. Click **Bitir** (Finish) in the browser bar to save, or **İptal** (Cancel) to close without creating a file. Closing the first tab or clicking **Kaydı bitir** in the app also saves.
 5. Click **Kayıt dosyasını oynat** (Replay recording) and choose the file. Playback opens the recorded URL, waits one to two seconds between steps and closes the browser at the end. The browser bar shows the current step. **Durdur** (Stop) in the bar, **Oynatmayı durdur** in the app, or closing the first tab stops after the current step. The bar is hidden only while the mouse acts on the page, so it stays in reach during waits and checks.
+
+### Playback speed and playing without a window
+
+Above the buttons, **Oynatma hızı** (Playback speed) sets the pause between steps: **Normal** (1 to 2 seconds, like a person), **Hızlı** (Fast, 0.2 to 0.5 seconds) or **Beklemesiz** (No waits). Waits, checks and fixed waits in the flow still apply at every speed, so a faster flow only drops the pauses the bot adds. Some sites react badly to very fast input; if a flow passes at Normal and fails at a faster speed, add a wait step where it fails.
+
+**Tarayıcıyı göstermeden oynat** (Play without showing the browser) plays in a browser with no window, which is quicker and leaves the screen free. There is no in-browser bar then, so stop with **Oynatmayı durdur** in the app. Recording always shows the browser. Both choices are saved and apply to every playback, including from the inspector.
 
 ### New tabs and popups
 
@@ -209,7 +215,11 @@ python recorder.py record https://example.com session.json
 python recorder.py play session.json
 ```
 
-`play` runs every test scenario of a flow in turn and stops at the first one that fails. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
+```sh
+python recorder.py play --speed instant --headless session.json
+```
+
+`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
 ## Tests
 
@@ -220,6 +230,7 @@ The `tests/` folder holds a pytest suite. Browser tests record and replay flows 
 - **Bitir**, **İptal** and **Durdur**;
 - clicks under the control bar;
 - selectors and fallbacks, including after a layout change;
+- playback speed, playing without a window and the command line options;
 - failures and test data.
 
 Other tests check recording files, the inspector, collections, the terms of use, the command line and that every Turkish string has an English translation. Tests use a temporary settings folder, so your own settings and collections are never touched.

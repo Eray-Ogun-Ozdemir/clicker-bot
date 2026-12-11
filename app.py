@@ -15,7 +15,7 @@ from mascot import Mascot
 from inspector import RecordingInspector
 from library import Library
 from sidebar import CollectionsPanel
-from recorder import Control, load_recording, overwrite_recording, playback_cases, run, save_recording
+from recorder import SPEED_LABELS, SPEEDS, Control, load_recording, overwrite_recording, playback_cases, run, save_recording
 
 def url_message():
     return t("http:// veya https:// ile başlayan bir URL gir. Örnek: https://example.com")
@@ -417,6 +417,11 @@ def main():
         status.set(t("Kaydediliyor") if recording else t("Oynatılıyor"))
         log(t("Tarayıcı açılıyor…"))
 
+        playback = {"speed": speed.get(), "headless": headless.get()}
+        if not recording and playback["headless"]:
+            log(t("Tarayıcı penceresi açılmadan oynatılıyor; durdurmak için {button} düğmesini kullan.",
+                  button=t("Oynatmayı durdur")))
+
         def worker():
             nonlocal control
             def report(msg):
@@ -428,7 +433,7 @@ def main():
             try:
                 if recording or cases[0][0] is None:  # a recording, or a playback without test data
                     run(Path(path), address, report, data=cases[0][1], credentials=credentials, control=control,
-                        on_step=on_step)
+                        on_step=on_step, **({} if recording else playback))
                     return
                 failed, halted = [], False
                 for number, case in cases:
@@ -441,7 +446,7 @@ def main():
                     last["step"] = None
                     try:
                         if not run(Path(path), data=case, status=report, control=control, on_step=on_step,
-                                   caption=caption):
+                                   caption=caption, **playback):
                             halted = True  # Durdur, or the browser tab was closed
                             break
                     except Exception as exc:
@@ -522,8 +527,49 @@ def main():
                 log(value)
         root.after(100, update)
 
+    # Playback options, saved at once and used by every playback, from here and from the inspector.
+    options = ttk.Frame(panel)
+    options.pack(fill="x", pady=(18, 0))
+    tk.Label(options, text=t("Oynatma hızı"), bg=theme.BG, fg=muted,
+             font=(theme.FAMILY, 11)).pack(side="left", padx=(0, 8))
+    speed_box, speed_segments = theme.bordered(options, theme.BORDER, theme.BG)
+    speed_box.pack(side="left")
+    speed = tk.StringVar(value=theme.read_setting("playbackSpeed") if theme.read_setting("playbackSpeed")
+                         in SPEEDS else "normal")
+    speed_options = {}
+    for key in SPEEDS:
+        option = tk.Label(speed_segments, text=t(SPEED_LABELS[key]), padx=10, pady=3, cursor="hand2", takefocus=1,
+                          highlightthickness=1, highlightbackground=theme.BG, highlightcolor=theme.RED)
+        option.pack(side="left")
+        for event in ("<Button-1>", "<Return>", "<space>"):
+            option.bind(event, lambda _, k=key: choose_speed(k))
+        speed_options[key] = option
+
+    def paint_speed():
+        for key, option in speed_options.items():
+            chosen = key == speed.get()
+            option.configure(bg=theme.SELECTED if chosen else theme.BG, fg=theme.RED if chosen else theme.MUTED,
+                             highlightbackground=theme.SELECTED if chosen else theme.BG,
+                             font=(theme.FAMILY, 11, "bold" if chosen else "normal"))
+
+    def choose_speed(key):
+        speed.set(key)
+        paint_speed()
+        save_option("playbackSpeed", key)
+
+    def save_option(key, value):
+        try:
+            theme.save_setting(key, value)
+        except OSError:
+            pass  # cannot write the settings file: keep the choice for this session
+    paint_speed()
+    theme.on_palette_change(paint_speed)
+    headless = tk.BooleanVar(value=theme.read_setting("headless") is True)
+    ttk.Checkbutton(options, text=t("Tarayıcıyı göstermeden oynat"), variable=headless,
+                    command=lambda: save_option("headless", headless.get())).pack(side="right")
+
     actions = ttk.Frame(panel)
-    actions.pack(fill="x", pady=(20, 0))
+    actions.pack(fill="x", pady=(16, 0))
     buttons = [ttk.Button(actions, style="Primary.TButton", text=t("Kaydı başlat"), command=lambda: primary_action()),
                ttk.Button(tk.Frame(actions, bg=theme.BORDER), style="Outline.TButton", text=t("Kayıt dosyasını oynat"),
                           command=lambda: open_recording(True)),
