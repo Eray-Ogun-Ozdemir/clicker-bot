@@ -9,7 +9,7 @@ import theme
 from i18n import t
 from sidebar import ask_collection_name
 from recorder import (ACTION_LABELS, CLICK_COORDINATES, DEFAULT_TIMEOUT, MAX_HOLD, MAX_TIMEOUT, PAGE_ACTIONS,
-                      delete_credentials, format_seconds, missing_credentials, origin_of, overwrite_recording,
+                      delete_credentials, format_seconds, fragile_selector, missing_credentials, origin_of, overwrite_recording,
                       save_credentials, save_recording, step_label, step_tab, step_variables,
                       stored_credentials, valid_timeout)
 
@@ -197,9 +197,9 @@ class StepDialog(simpledialog.Dialog):
         self.result = dict(self.step)
         if self.selector is not None:
             selector = self.selector.get().strip()
-            if selector != self.step["selector"] and self.step["action"] == "click":
-                # The old page coordinates and click offset belong to the old target.
-                for key in (*CLICK_COORDINATES, "position"):
+            if selector != self.step["selector"]:
+                # The fallbacks, page coordinates and click offset belong to the old target.
+                for key in ("fallbacks", *CLICK_COORDINATES, "position"):
                     self.result.pop(key, None)
             self.result["selector"] = selector
         for name, field in (("expected", self.expected), ("key", self.key), ("to", self.to)):
@@ -590,6 +590,13 @@ class RecordingInspector(tk.Toplevel):
         index = self.selected_index()
         step = self.steps[index] if index is not None and index < len(self.steps) else {}
         text = step.get("selector") or step.get("expected", "")
+        notes = []
+        if fragile_selector(step.get("selector", "")):
+            notes.append(t("Konuma bağlı seçici: sayfa düzeni değişince bozulabilir."))
+        if step.get("fallbacks"):
+            notes.append(t("Bulunamazsa {count} yedek seçici denenir.", count=len(step["fallbacks"])))
+        if notes:
+            text += "\n" + " ".join(notes)
         self.detail_label.configure(text=text, font=theme.mono(11), fg=theme.MUTED)
 
     def refresh_steps(self, selected=None):
@@ -624,6 +631,8 @@ class RecordingInspector(tk.Toplevel):
                 target = t("Sayfa adresi")
             else:
                 target = step["selector"] or (t("Sayfa") if step["action"] in PAGE_ACTIONS else "")
+            if fragile_selector(target):
+                target = "⚠ " + target
             if step_tab(step) > 1 and step["action"] != "close":
                 target = t("Sekme {tab} · {target}", tab=step_tab(step), target=target)
             self.table.insert("", "end", iid=str(index), values=(index, action, target, value))

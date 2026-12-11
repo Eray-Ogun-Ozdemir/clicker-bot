@@ -15,7 +15,7 @@ os.environ["CLICKER_BOT_THEME"] = "light"
 import i18n  # noqa: E402
 import recorder  # noqa: E402
 import theme  # noqa: E402
-from site_server import Site  # noqa: E402
+from site_server import PAGES, Site  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +45,7 @@ def _site():
 @pytest.fixture
 def site(_site):
     _site.take_hits()
+    _site.pages = dict(PAGES)
     return _site
 
 

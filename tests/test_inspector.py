@@ -163,3 +163,28 @@ def test_the_add_step_menu_lists_every_kind(open_flow):
     assert labels == [inspector.add_label(kind) for kind in
                       (*inspector.ADD_BASICS, *inspector.ADD_INTERACTIONS, *inspector.ADD_CHECKS)]
     assert len(labels) == 16
+
+
+FRAGILE = "html > body:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)"
+
+
+def test_fragile_selectors_stand_out(open_flow):
+    window = open_flow([{"action": "click", "url": URL, "selector": FRAGILE},
+                        {"action": "click", "url": URL, "selector": 'role=button[name="Gönder"i]',
+                         "fallbacks": ["button[id=g]", FRAGILE]}])
+    assert rows(window)[0][1] == "⚠ " + FRAGILE
+    assert rows(window)[1][1] == 'role=button[name="Gönder"i]'
+    select(window, 1)
+    window.render_detail()
+    assert "Konuma bağlı seçici" in window.detail_label.cget("text")
+    select(window, 2)
+    window.render_detail()
+    assert window.detail_label.cget("text").endswith("Bulunamazsa 2 yedek seçici denenir.")
+
+
+def test_editing_the_selector_drops_its_fallbacks(root, answer):
+    step = {"action": "hover", "url": URL, "selector": "#a", "fallbacks": ["#b"]}
+    answer(lambda dialog: replace(dialog.selector, "#c"))
+    assert StepDialog(root, step).result == {"action": "hover", "url": URL, "selector": "#c"}
+    answer(lambda dialog: None)  # saved unchanged: the fallbacks stay
+    assert StepDialog(root, step).result == step
