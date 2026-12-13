@@ -94,3 +94,46 @@ def test_icon_font_text_is_not_used_as_a_name(site, record):
 <form id=giris><button type=button><i class=ikon></i> Giriş</button></form>"""
     (step,) = recorded(site, record, page, ["button"])
     assert step["selector"] == "form[id=giris] > button:nth-of-type(1)"
+
+
+COUNT_SCANS = """() => {
+  window.__scans = 0;
+  const real = Document.prototype.querySelectorAll;
+  Document.prototype.querySelectorAll = function (...args) { window.__scans++; return real.apply(this, args); };
+}"""
+
+
+def test_typing_builds_the_selector_once(site, record):
+    url = site.serve("/sayfa", "<label>Ad <input class=ad></label><label>Soyad <input></label>")
+    scans = {}
+
+    def use(page):
+        page.evaluate(COUNT_SCANS)
+        for text in ("A", "Ada Lovelace"):
+            page.click("text=Soyad")  # leave the field, so the next round builds its selector afresh
+            page.evaluate("document.querySelector('.ad').value = ''")
+            page.click(".ad")
+            page.evaluate("window.__scans = 0")
+            page.keyboard.type(text)
+            scans[text] = page.evaluate("window.__scans")
+        page.wait_for_timeout(200)
+
+    steps = record(url, use)["steps"]
+    assert scans["Ada Lovelace"] == scans["A"] > 0  # twelve keystrokes cost what one does
+    typed = [step for step in steps if step["action"] == "input"]
+    assert typed[-1]["selector"] == 'role=textbox[name="Ad"i]' and typed[-1]["value"] == "Ada Lovelace"
+
+
+def test_a_changed_field_gets_a_new_selector(site, record):
+    url = site.serve("/sayfa", "<label>Ad <input class=ad></label>")
+
+    def use(page):
+        page.click(".ad")
+        page.keyboard.type("Ada")
+        page.evaluate("document.querySelector('.ad').id = 'ad-alani'")
+        page.keyboard.type(" Lovelace")
+        page.wait_for_timeout(200)
+
+    typed = [step for step in record(url, use)["steps"] if step["action"] == "input"]
+    assert [(step["selector"], step["value"]) for step in typed] == [
+        ('role=textbox[name="Ad"i]', "Ada"), ("input[id=ad-alani]", "Ada Lovelace")]
