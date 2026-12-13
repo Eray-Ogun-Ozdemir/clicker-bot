@@ -1,8 +1,10 @@
 """Shared fixtures: settings in a temporary folder, Turkish by default, and headless browser runs
 against a local test site."""
+import gc
 import json
 import os
 import sys
+import tkinter as tk
 from pathlib import Path
 
 import pytest
@@ -27,6 +29,23 @@ def settings(tmp_path, monkeypatch):
     i18n.reset()
     yield path
     i18n.reset()
+
+
+@pytest.fixture
+def root(monkeypatch):
+    """A hidden Tk window, or a skip where there is no display. Palette listeners registered by its
+    widgets are dropped with it, so a later palette change never paints a destroyed window."""
+    monkeypatch.setattr(theme, "_listeners", [])
+    try:
+        window = tk.Tk()
+    except tk.TclError as exc:  # no display
+        pytest.skip(f"Tk is not available: {exc}")
+    window.withdraw()
+    yield window
+    window.destroy()
+    # Free the Tk objects here, on the main thread. Left to a later garbage collection, they can be
+    # freed on a browser test's background thread, and Tcl aborts the whole process for that.
+    gc.collect()
 
 
 @pytest.fixture

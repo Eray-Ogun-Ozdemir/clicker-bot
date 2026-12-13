@@ -231,6 +231,7 @@ The `tests/` folder holds a pytest suite. Browser tests record and replay flows 
 - clicks under the control bar;
 - selectors and fallbacks, including after a layout change;
 - playback speed, playing without a window and the command line options;
+- the main window: its sections, saved playback options, palette changes and reports from a run;
 - failures and test data.
 
 Other tests check recording files, the inspector, collections, the terms of use, the command line and that every Turkish string has an English translation. Tests use a temporary settings folder, so your own settings and collections are never touched.
