@@ -214,6 +214,25 @@
     if (html5) finishHtml5(lastOver);
     lastOver = null;
   }, true);
+  // Typing reports every keystroke; building a selector scans the whole page, so the field's
+  // selector is built on its first input and reused while it keeps focus. Leaving the field, or a
+  // change to an attribute a selector can use, builds it again.
+  let typing = null;  // {el, found, watcher}
+  function typingTarget(el) {
+    if (typing && typing.el === el) return typing.found;
+    forgetTyping();
+    const watcher = new MutationObserver(forgetTyping);
+    watcher.observe(el, {attributes: true, attributeFilter: [...TEST_IDS, 'id', 'name', 'role', 'aria-label',
+                                                             'aria-labelledby', 'placeholder', 'title', 'type']});
+    typing = {el, found: target(el), watcher};
+    return typing.found;
+  }
+  function forgetTyping() {
+    if (typing) typing.watcher.disconnect();
+    typing = null;
+  }
+  window.addEventListener('focusout', forgetTyping, true);
+
   function record(event) {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
     if (event.target.localName === 'clicker-bot-overlay') return;  // Bitir / İptal / Durdur bar
@@ -239,7 +258,7 @@
       if (/cc-|one-time-code|password/i.test(el.autocomplete)) return;
       step.value = el.value;
     }
-    Object.assign(step, target(el), {tag: el.localName});
+    Object.assign(step, action === 'input' ? typingTarget(el) : target(el), {tag: el.localName});
     window.recordAction(step);
   }
   for (const event of ['click', 'input', 'change', 'keydown']) window.addEventListener(event, record, true);
