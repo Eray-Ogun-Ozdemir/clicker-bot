@@ -1,7 +1,5 @@
 """The recording inspector: the step table, editing steps and their tabs, without a browser."""
-import gc
 import json
-import tkinter as tk
 from tkinter import simpledialog
 
 import pytest
@@ -10,20 +8,6 @@ import inspector
 from inspector import RecordingInspector, StepDialog
 
 URL = "https://a.test/"
-
-
-@pytest.fixture
-def root():
-    try:
-        window = tk.Tk()
-    except tk.TclError as exc:  # no display
-        pytest.skip(f"Tk is not available: {exc}")
-    window.withdraw()
-    yield window
-    window.destroy()
-    # Free the Tk objects here, on the main thread. Left to a later garbage collection, they can be
-    # freed on a browser test's background thread, and Tcl aborts the whole process for that.
-    gc.collect()
 
 
 @pytest.fixture

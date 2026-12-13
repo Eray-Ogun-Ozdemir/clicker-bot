@@ -346,6 +346,40 @@ def entry(parent, value="", **options):
     return holder, widget
 
 
+def segmented(parent, label, options, chosen, on_choose, surface="BG"):
+    """A labelled row of options with the chosen one highlighted, such as the Görünüm control.
+
+    options is a list of (value, text); chosen() returns the value to highlight; on_choose(value)
+    runs on a click, Return or Space. surface names the palette colour behind the control ("BG" or
+    "BAR"), read at paint time so it follows a palette change. Returns (frame, paint): place the
+    frame, and call paint() after the chosen value changes from elsewhere.
+    """
+    color = lambda: globals()[surface]  # noqa: E731  the palette module globals change on switch
+    frame = tk.Frame(parent, bg=color())
+    tk.Label(frame, text=label, bg=color(), fg=MUTED, font=(FAMILY, 11)).pack(side="left", padx=(0, 8))
+    box, segments = bordered(frame, BORDER, color())
+    box.pack(side="left")
+    labels = {}
+    for value, text in options:
+        option = tk.Label(segments, text=text, padx=10, pady=3, cursor="hand2", takefocus=1,
+                          highlightthickness=1, highlightbackground=color(), highlightcolor=RED)
+        option.pack(side="left")
+        for event in ("<Button-1>", "<Return>", "<space>"):
+            option.bind(event, lambda _, v=value: on_choose(v))
+        labels[value] = option
+
+    def paint():
+        current = chosen()
+        for value, option in labels.items():
+            on = value == current
+            option.configure(bg=SELECTED if on else color(), fg=RED if on else MUTED,
+                             highlightbackground=SELECTED if on else color(),
+                             font=(FAMILY, 11, "bold" if on else "normal"))
+    paint()
+    on_palette_change(paint)
+    return frame, paint
+
+
 def badge(parent, text="", active=False):
     """A small rounded-looking tag, neutral or red-tinted."""
     return tk.Label(parent, text=text, padx=8, pady=3, font=font(11, True),
