@@ -2,13 +2,16 @@ import os
 import subprocess
 import sys
 import tkinter as tk
+import uuid
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import theme
 from i18n import t
 from sidebar import ask_collection_name
-from credentials import delete_credentials, missing_credentials, origin_of, save_credentials, stored_credentials
+import credentials
+from credentials import (credential_service, delete_credentials, missing_credentials, origin_of,
+                         save_credentials, stored_credentials)
 from flow_file import (ACTION_LABELS, CLICK_COORDINATES, DEFAULT_TIMEOUT, MAX_HOLD, MAX_TIMEOUT, PAGE_ACTIONS,
                        format_seconds, fragile_selector, overwrite_recording, save_recording, step_label, step_tab,
                        step_variables, valid_timeout)
@@ -43,7 +46,7 @@ def parse_pixels(text):
 
 
 # What "Adım ekle" offers, in menu order: interactions, then waits and checks.
-ADD_BASICS = ("click", "input", "keydown", "select")
+ADD_BASICS = ("click", "input", "password", "keydown", "select")
 ADD_INTERACTIONS = ("scroll", "hover", "hold", "dblclick", "rightclick", "press", "drag", "close")
 ADD_CHECKS = ("wait", "sleep", "text", "url")
 def add_label(kind):
@@ -67,9 +70,13 @@ def hint(master, text):
 
 
 class StepDialog(simpledialog.Dialog):
-    def __init__(self, parent, step, title=None, tabs=False):
-        """tabs: the flow uses more than one browser tab, so the step's tab can be changed."""
+    def __init__(self, parent, step, title=None, tabs=False, ask_password=False):
+        """tabs: the flow uses more than one browser tab, so the step's tab can be changed.
+        ask_password: a new password step whose password is not on this device yet; the dialog asks for it
+        and leaves it in self.password_value, never in the step."""
         self.step = step
+        self.ask_password = ask_password
+        self.password_value = None
         self.show_tab = (tabs or step_tab(step) > 1 or step["action"] == "close") and step["action"] != "sleep"
         super().__init__(parent, title=title or t("Adımı düzenle"))
 
@@ -91,6 +98,7 @@ class StepDialog(simpledialog.Dialog):
         step, action = self.step, self.step["action"]
         self.selector = self.value = self.timeout = self.expected = None
         self.amount = self.duration = self.key = self.to = self.seconds = self.values = self.tab = None
+        self.password = None
         url_check = action == "assert" and step["kind"] == "url"
         if not url_check and action not in ("sleep", "close"):  # these act on a page, a tab or the clock
             label = t("Hedef (selector) · boş bırakılırsa sayfa") if action in PAGE_ACTIONS else t("Hedef (selector)")
@@ -136,6 +144,13 @@ class StepDialog(simpledialog.Dialog):
             self.value.bind("<FocusOut>", lambda _: outer.configure(bg=theme.FIELD_BORDER))
             hint(master, t("Her test senaryosunda farklı olacaksa {{kullanici}} gibi bir değişken yaz;\n"
                            "değerlerini Test verisi penceresinden girersin."))
+        elif action == "password" and self.ask_password:
+            field_label(master, t("Parola"))
+            holder, self.password = theme.entry(master, show="•", width=40)
+            holder.pack(fill="x")
+            hint(master, t("Parola yalnızca bu cihazda saklanır, kayıt dosyasına yazılmaz."))
+        elif action == "password":
+            hint(master, t("Parolanın kendisi bu cihazda saklanır, kayıt dosyasında yer almaz."))
         if self.show_tab:
             self.tab = self.entry(master, t("Sekme"), str(step_tab(step)), first=action == "close", width=8)
             hint(master, t("1, kaydın başladığı sekmedir. Adımların açtığı sekmeler ve açılır pencereler\n"
@@ -147,8 +162,8 @@ class StepDialog(simpledialog.Dialog):
 
     @property
     def fields(self):
-        return [f for f in (self.selector, self.timeout, self.seconds, self.expected, self.amount, self.duration,
-                            self.key, self.to, self.values, self.tab) if f is not None]
+        return [f for f in (self.selector, self.password, self.timeout, self.seconds, self.expected, self.amount,
+                            self.duration, self.key, self.to, self.values, self.tab) if f is not None]
 
     def buttonbox(self):
         box = tk.Frame(self, bg=theme.BG, padx=20, pady=16)
@@ -169,8 +184,9 @@ class StepDialog(simpledialog.Dialog):
         for field, message in ((self.expected, t("Beklenen değer boş bırakılamaz.")),
                                (self.key, t("Basılacak tuşu yaz.")),
                                (self.to, t("Bırakılacak yeri yaz.")),
-                               (self.values, t("Seçilecek seçeneğin value değerini yaz."))):
-            if field is not None and not field.get().strip():
+                               (self.values, t("Seçilecek seçeneğin value değerini yaz.")),
+                               (self.password, t("Parola boş bırakılamaz."))):
+            if field is not None and not (field.get() if field is self.password else field.get().strip()):
                 return self.reject(message, field)
         for field in (self.timeout, self.seconds):
             if field is not None and parse_seconds(field.get()) is None:
@@ -195,6 +211,8 @@ class StepDialog(simpledialog.Dialog):
 
     def apply(self):
         self.result = dict(self.step)
+        if self.password is not None:
+            self.password_value = self.password.get()
         if self.selector is not None:
             selector = self.selector.get().strip()
             if selector != self.step["selector"]:
@@ -713,6 +731,8 @@ class RecordingInspector(tk.Toplevel):
             step = {"action": kind, "url": url, "selector": selector}
         elif kind == "input":
             step = {"action": "input", "url": url, "selector": selector, "value": ""}
+        elif kind == "password":
+            return self.add_password_step(position, neighbour)
         elif kind == "select":
             step = {"action": "select", "url": url, "selector": selector, "values": []}
         elif kind == "sleep":
@@ -736,6 +756,41 @@ class RecordingInspector(tk.Toplevel):
         if dialog.result is not None:
             self.steps.insert(position, dialog.result)
             self.changed(position)
+
+    def add_password_step(self, position, neighbour):
+        """A password step for the neighbour's page. The password goes to this device's password store
+        under one reference per site, shared with the recording's other password steps there."""
+        url = neighbour["url"]
+        try:
+            service = credential_service(url)
+        except ValueError as exc:  # not HTTPS
+            self.show_message(str(exc), error=True)
+            return
+        reference = next((s["credential"] for s in self.steps if s["action"] == "password" and s.get("credential")
+                          and credential_service(s["url"]) == service), None)
+        try:
+            store = credentials.credential_store()
+            stored = reference is not None and store.has_password(service, reference)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror(t("Parola ekle"), str(exc), parent=self)
+            return
+        step = {"action": "password", "url": url, "selector": neighbour["selector"],
+                "credential": reference or str(uuid.uuid4())}
+        if step_tab(neighbour) > 1:
+            step["tab"] = step_tab(neighbour)
+        dialog = StepDialog(self, step, title=t("Parola ekle"), tabs=self.uses_tabs, ask_password=not stored)
+        if dialog.result is None:
+            return
+        if dialog.password_value is not None:
+            try:
+                store.delete_password(service, step["credential"])
+                store.set_password(service, step["credential"], dialog.password_value)
+            except Exception as exc:  # the step is useless without its password
+                messagebox.showerror(t("Parola ekle"), str(exc), parent=self)
+                return
+        self.steps.insert(position, dialog.result)
+        self.changed(position)
+        self.refresh_password_state()
 
     def show_collection_menu(self):
         """Tick the collections this recording belongs to; ticking one adds or removes it there."""

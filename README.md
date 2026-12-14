@@ -125,6 +125,8 @@ Under **Hesap bilgileri** you can enter a username and password before recording
 
 To remove a stored password, open the recording with **Kaydı incele** and choose **Parolayı cihazdan sil**. When no password is stored, the same place offers **Parolayı gir**, so you can add one without recording the login again.
 
+If you recorded without **Hesap bilgileri**, the password field was skipped. Add it afterwards with **Adım ekle → Parola**: enter the field's selector and the password. The password goes to the keychain like a recorded one, and further password steps on the same site reuse it.
+
 ## Edit and build flows
 
 **Inspect.** **Kaydı incele** opens a recording without launching a browser. The inspector lists the steps with their targets and values. **Bu kaydı oynat** runs the displayed steps, highlights the current one and keeps a failed step selected with the error beside the list.
@@ -141,7 +143,7 @@ To remove a stored password, open the recording with **Kaydı incele** and choos
 | **Yazı** (Type text) | Fills a field with a value | ✓ | ✓ |
 | **Enter tuşu** (Enter) | Presses Enter in a field | ✓ | ✓ |
 | **Liste seçimi** (Dropdown) | Selects options by their `value`; several are separated with commas | ✓ | ✓ |
-| **Parola** (Password) | Fills a password from the system keychain | ✓ | |
+| **Parola** (Password) | Fills a password from the system keychain; needs an `https://` page | ✓ | ✓ |
 | **Basılı tutma** (Hold) | Holds the mouse button down on the target, up to 30 s | ✓ | ✓ |
 | **Sürükle-bırak** (Drag and drop) | Drags the target onto a second element | ✓ | ✓ |
 | **Sekmeyi kapat** (Close tab) | Closes a tab or popup opened during the flow (tab 2 or later) | ✓ | ✓ |

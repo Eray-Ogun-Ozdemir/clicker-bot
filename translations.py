@@ -202,6 +202,11 @@ EN = {
         "This recording uses a password on {origin}. The password is stored only on this device "
         "and is not written to the recording file.",
     "Parola boş bırakılamaz.": "The password can't be empty.",
+    "Parola ekle": "Add password",
+    "Parola yalnızca bu cihazda saklanır, kayıt dosyasına yazılmaz.":
+        "The password is stored only on this device and is not written to the recording file.",
+    "Parolanın kendisi bu cihazda saklanır, kayıt dosyasında yer almaz.":
+        "The password itself is stored on this device, not in the recording file.",
 
     # Collections
     "KOLEKSİYONLAR": "COLLECTIONS",
