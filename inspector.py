@@ -882,7 +882,22 @@ class RecordingInspector(tk.Toplevel):
         target = index + direction
         if 0 <= target < len(self.steps):
             self.steps[index], self.steps[target] = self.steps[target], self.steps[index]
+            self.take_neighbours_page(target)
             self.changed(target)
+
+    def take_neighbours_page(self, index):
+        """A moved step now runs on the page of the step after it (or before it, at the end), as a new
+        step there would; playback waits for that address before acting."""
+        step = self.steps[index]
+        neighbours = self.steps[index + 1:index + 2] or self.steps[index - 1:index]
+        if not neighbours:
+            return
+        neighbour = neighbours[0]
+        step["url"] = neighbour["url"]
+        if step["action"] not in ("sleep", "close"):  # a wait has no tab; close names the tab it closes
+            step.pop("tab", None)
+            if step_tab(neighbour) > 1:
+                step["tab"] = step_tab(neighbour)
 
     def delete_step(self):
         index = self.selected_index()

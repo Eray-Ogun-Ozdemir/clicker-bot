@@ -82,6 +82,18 @@ def test_moving_and_deleting_steps(open_flow):
     assert [s["action"] for s in window.steps] == ["click", "input"]
 
 
+def test_a_moved_step_takes_the_page_of_its_new_place(open_flow):
+    window = open_flow([{"action": "click", "url": URL, "selector": "#giris"},
+                        {"action": "click", "url": URL + "liste", "selector": "#sepet", "tab": 2},
+                        {"action": "password", "url": URL + "liste", "selector": "#parola", "credential": "r",
+                         "tab": 2}])
+    select(window, 3)
+    window.move_step(-1)
+    window.move_step(-1)
+    assert window.steps[0] == {"action": "password", "url": URL, "selector": "#parola", "credential": "r"}
+    assert window.steps[2] == {"action": "click", "url": URL + "liste", "selector": "#sepet", "tab": 2}
+
+
 @pytest.mark.parametrize("typed, tab", [("3", 3), ("1", None)])
 def test_the_tab_can_be_changed(root, answer, typed, tab):
     answer(lambda dialog: replace(dialog.tab, typed))
