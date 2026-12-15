@@ -1,7 +1,9 @@
 """New tabs, popups and closing them, through record and replay."""
 import pytest
 
+import playback
 import recorder
+from playwright.sync_api import Error as PlaywrightError
 from conftest import bar_button
 
 
@@ -107,3 +109,30 @@ def test_durdur_in_a_later_tab_stops_playback(site, flow, play, monkeypatch):
     result, messages = play(file)
     assert result is False and messages[-1] == "Oynatma durduruldu. Tarayıcı kapatıldı."
     assert site.take_hits() == []
+
+
+class ClosingPage:
+    """A page that is still open when checked, and closes while it is brought to the front."""
+
+    def __init__(self):
+        self.closed = False
+
+    def is_closed(self):
+        return self.closed
+
+    def bring_to_front(self):
+        self.closed = True
+        raise PlaywrightError("Target page, context or browser has been closed")
+
+
+def tabs_with(*pages):
+    tabs = playback.Tabs.__new__(playback.Tabs)
+    tabs.pages = list(pages)
+    return tabs
+
+
+def test_a_tab_closing_while_brought_to_front():
+    popup = ClosingPage()
+    assert tabs_with(object(), popup).get(2, 1, closed_ok=True) is popup  # a close step: nothing to do
+    with pytest.raises(ValueError, match="^2. sekme bu adımdan önce kapandı.$"):
+        tabs_with(object(), ClosingPage()).get(2, 1)
