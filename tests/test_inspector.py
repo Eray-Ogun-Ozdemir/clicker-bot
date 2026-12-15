@@ -414,3 +414,13 @@ def test_dragging_with_the_mouse(drag_flow):
     table.event_generate("<ButtonRelease-1>", x=50, y=end, state=0x100)
     window.update()
     assert selectors(window) == ["#b", "#c", "#a", "#d"]
+
+
+def test_a_drop_on_the_heading_of_a_scrolled_table(open_flow):
+    window = open_flow([{"action": "click", "url": URL, "selector": f"#s{n}"} for n in range(40)])
+    window.update()
+    window.table.yview_moveto(1)
+    window.update()
+    first_shown = next(int(row) - 1 for row in window.table.get_children() if window.table.bbox(row))
+    assert first_shown > 0  # the first step is scrolled out of sight
+    assert window.drop_slot(1) == first_shown  # before the top row in sight, not at the end

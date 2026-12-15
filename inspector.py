@@ -913,13 +913,18 @@ class RecordingInspector(tk.Toplevel):
 
     def drop_slot(self, y):
         """Where a step dropped at height y lands: 0 is before the first step, len(steps) after the last."""
+        shown = next((row for row in self.table.get_children() if self.table.bbox(row)), None)
+        if shown is None:
+            return len(self.steps)
+        # Over the heading, or above the rows in sight: before the top row in sight. In a scrolled table
+        # that is not the first step, and identify_row can name a row hidden behind the heading.
+        if self.table.identify_region(1, y) == "heading" or y < self.table.bbox(shown)[1]:
+            return int(shown) - 1
         row = self.table.identify_row(y)
-        if not row:
-            # Above the first row is the heading; anything below the rows is the end.
-            children = self.table.get_children()
-            first = self.table.bbox(children[0]) if children else None
-            return 0 if first and y < first[1] else len(self.steps)
-        top, height = self.table.bbox(row)[1::2]
+        box = self.table.bbox(row) if row else None
+        if not box:
+            return len(self.steps)  # below the last row
+        top, height = box[1::2]
         return int(row) - 1 + (y >= top + height / 2)
 
     def drag_start(self, event):
