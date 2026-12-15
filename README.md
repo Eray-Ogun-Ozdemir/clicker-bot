@@ -131,7 +131,7 @@ If you recorded without **Hesap bilgileri**, the password field was skipped. Add
 
 **Inspect.** **Kaydı incele** opens a recording without launching a browser. The inspector lists the steps with their targets and values. **Bu kaydı oynat** runs the displayed steps, highlights the current one and keeps a failed step selected with the error beside the list.
 
-**Edit.** Select a step and use **Düzenle** (Edit), or double-click it, to change its selector or value. **Yukarı** (Up), **Aşağı** (Down) and **Sil** (Delete) change the order. To insert a new step after the selected one, or at the end, use **Adım ekle** (Add step). **Kopyasını kaydet** saves a copy, so a recording itself is never overwritten.
+**Edit.** Select a step and use **Düzenle** (Edit), or double-click it, to change its selector or value. To reorder, drag a step to its new place; a red line shows where it will land. **Yukarı** (Up) and **Aşağı** (Down) move it one row at a time, and **Sil** (Delete) removes it. A moved step runs on the page of its new place: it takes the address and tab of the step after it. A password step stays on its own site, and a **Sekmeyi kapat** step keeps the tab it closes. To insert a new step after the selected one, or at the end, use **Adım ekle** (Add step). **Kopyasını kaydet** saves a copy, so a recording itself is never overwritten.
 
 **Build by hand.** Choose **Manuel hazırla**, enter the starting URL and click **Akışı oluştur**. Clicker Bot saves an empty flow and opens it in the inspector, where you add steps with **Adım ekle**. Hand-built flows have a **Kaydet** button that saves over their own file. The account fields are turned off in this mode.
 

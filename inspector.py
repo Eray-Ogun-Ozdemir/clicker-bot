@@ -491,6 +491,13 @@ class RecordingInspector(tk.Toplevel):
         self.table.pack(side="left", fill="both", expand=True)
         self.table.bind("<Double-1>", lambda event: self.edit_step() if self.table.identify_row(event.y) else None)
         self.table.bind("<<TreeviewSelect>>", lambda event: self.selection_changed())
+        # Drag a row to move its step; a line shows where it will land.
+        self.drag = None  # {"index": the dragged step, "y": where the press was, "slot": where it would drop}
+        self.drop_line = tk.Frame(grid, height=2, bg=theme.RED)
+        self.table.bind("<ButtonPress-1>", self.drag_start, add="+")
+        self.table.bind("<B1-Motion>", self.drag_motion, add="+")
+        self.table.bind("<ButtonRelease-1>", self.drag_end, add="+")
+        self.table.bind("<Escape>", self.drag_cancel, add="+")
 
         self.detail = tk.StringVar(master=self)  # playback errors and notices; set through show_message
         self.detail_error = False
@@ -892,11 +899,71 @@ class RecordingInspector(tk.Toplevel):
             return
         target = index + direction
         if 0 <= target < len(self.steps):
-            self.steps[index], self.steps[target] = self.steps[target], self.steps[index]
-            moved = self.take_neighbours_page(target)
-            self.changed(target)
-            if not moved:
-                self.show_message(t("Parola adımı başka bir siteye taşınamaz; sayfa adresi değişmedi."), error=True)
+            self.move_step_to(index, target)
+
+    def move_step_to(self, index, target):
+        """Move the step at index so that it ends up at target, and keep it selected."""
+        if self.busy or index == target:
+            return
+        self.steps.insert(target, self.steps.pop(index))
+        moved = self.take_neighbours_page(target)
+        self.changed(target)
+        if not moved:
+            self.show_message(t("Parola adımı başka bir siteye taşınamaz; sayfa adresi değişmedi."), error=True)
+
+    def drop_slot(self, y):
+        """Where a step dropped at height y lands: 0 is before the first step, len(steps) after the last."""
+        row = self.table.identify_row(y)
+        if not row:
+            # Above the first row is the heading; anything below the rows is the end.
+            children = self.table.get_children()
+            first = self.table.bbox(children[0]) if children else None
+            return 0 if first and y < first[1] else len(self.steps)
+        top, height = self.table.bbox(row)[1::2]
+        return int(row) - 1 + (y >= top + height / 2)
+
+    def drag_start(self, event):
+        row = self.table.identify_row(event.y)
+        self.drag = None if self.busy or not row else {"index": int(row) - 1, "y": event.y, "slot": None}
+
+    def drag_motion(self, event):
+        drag = self.drag
+        if drag is None or (drag["slot"] is None and abs(event.y - drag["y"]) < 4):
+            return  # a click, not a drag yet
+        height = self.table.winfo_height()
+        if event.y < 12:
+            self.table.yview_scroll(-1, "units")
+        elif event.y > height - 12:
+            self.table.yview_scroll(1, "units")
+        drag["slot"] = slot = self.drop_slot(event.y)
+        self.table.configure(cursor="fleur")
+        rows = self.table.get_children()
+        if slot < len(rows):
+            box = self.table.bbox(rows[slot])
+            y = box[1] if box else None
+        else:
+            box = self.table.bbox(rows[-1])
+            y = box[1] + box[3] if box else None
+        if y is None:  # that row is scrolled out of sight
+            self.drop_line.place_forget()
+        else:
+            self.drop_line.configure(bg=theme.RED)
+            self.drop_line.place(in_=self.table, x=0, y=max(0, y - 1), relwidth=1)
+            self.drop_line.lift()
+
+    def drag_end(self, event=None):
+        drag, self.drag = self.drag, None
+        self.drop_line.place_forget()
+        self.table.configure(cursor="")
+        if drag is None or drag["slot"] is None:
+            return
+        index, slot = drag["index"], drag["slot"]
+        self.move_step_to(index, slot - 1 if slot > index else slot)
+
+    def drag_cancel(self, event=None):
+        if self.drag is not None:
+            self.drag["slot"] = None
+        self.drag_end()
 
     def take_neighbours_page(self, index):
         """A moved step now runs on the page of the step after it (or before it, at the end), as a new

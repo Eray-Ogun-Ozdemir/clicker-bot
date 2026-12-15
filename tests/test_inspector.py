@@ -319,3 +319,98 @@ def test_a_password_step_stays_on_its_site_when_moved(open_flow, other):
     window.move_step(1)
     window.move_step(1)
     assert window.steps[2]["url"] == URL + "liste"  # the same site: it takes its new page
+
+
+DRAG_FLOW = [{"action": "click", "url": URL, "selector": "#a"},
+             {"action": "click", "url": URL, "selector": "#b"},
+             {"action": "click", "url": URL + "iki", "selector": "#c"},
+             {"action": "click", "url": URL + "iki", "selector": "#d"}]
+
+
+class Pointer:
+    def __init__(self, y):
+        self.y = y
+
+
+def middle(window, number):
+    top, height = window.table.bbox(str(number))[1::2]
+    return top + height // 2
+
+
+def drag(window, number, y, check=None):
+    """Press on row number, move to height y in steps, then release."""
+    start = middle(window, number)
+    window.drag_start(Pointer(start))
+    for point in range(start, y, 3 if y > start else -3):
+        window.drag_motion(Pointer(point))
+    window.drag_motion(Pointer(y))
+    if check:
+        check()
+    window.drag_end(Pointer(y))
+
+
+def selectors(window):
+    return [step["selector"] for step in window.steps]
+
+
+@pytest.fixture
+def drag_flow(open_flow):
+    window = open_flow([dict(step) for step in DRAG_FLOW])
+    window.update()
+    return window
+
+
+def test_dragging_a_step_down_several_rows(drag_flow):
+    window = drag_flow
+    shown = []
+    top, height = window.table.bbox("4")[1::2]
+    drag(window, 1, top + 3, check=lambda: shown.append(window.drop_line.winfo_manager()))
+    assert shown == ["place"] and not window.drop_line.winfo_manager()  # the line shows only while dragging
+    assert selectors(window) == ["#b", "#c", "#a", "#d"]
+    assert window.steps[2]["url"] == URL + "iki"  # it takes the page of its new place
+    assert window.selected_index() == 2 and window.dirty
+
+
+def test_dragging_to_the_first_and_the_last_place(drag_flow):
+    window = drag_flow
+    drag(window, 3, 1)  # over the heading
+    assert selectors(window) == ["#c", "#a", "#b", "#d"]
+    drag(window, 1, window.table.winfo_height() - 20)  # below the last row
+    assert selectors(window) == ["#a", "#b", "#d", "#c"]
+    assert window.selected_index() == 3
+
+
+def test_a_click_or_a_drop_in_place_moves_nothing(drag_flow):
+    window = drag_flow
+    window.drag_start(Pointer(middle(window, 2)))
+    window.drag_end(Pointer(middle(window, 2) + 2))  # a click that moved a little
+    drag(window, 2, middle(window, 2) + 4)  # dropped onto its own place
+    assert selectors(window) == ["#a", "#b", "#c", "#d"] and not window.dirty
+
+
+def test_dragging_is_off_while_busy(drag_flow):
+    window = drag_flow
+    window.set_busy(True)
+    drag(window, 1, middle(window, 4))
+    assert selectors(window) == ["#a", "#b", "#c", "#d"]
+
+
+def test_escape_cancels_a_drag(drag_flow):
+    window = drag_flow
+    window.drag_start(Pointer(middle(window, 1)))
+    window.drag_motion(Pointer(middle(window, 4)))
+    window.drag_cancel()
+    window.drag_end(Pointer(middle(window, 4)))
+    assert selectors(window) == ["#a", "#b", "#c", "#d"] and not window.drop_line.winfo_manager()
+
+
+def test_dragging_with_the_mouse(drag_flow):
+    """The same drag through Tk's own mouse events, so the bindings are covered too."""
+    window, table = drag_flow, drag_flow.table
+    start, end = middle(window, 1), table.bbox("4")[1] + 2
+    table.event_generate("<ButtonPress-1>", x=50, y=start)
+    for y in range(start, end, 4):
+        table.event_generate("<B1-Motion>", x=50, y=y, state=0x100)
+    table.event_generate("<ButtonRelease-1>", x=50, y=end, state=0x100)
+    window.update()
+    assert selectors(window) == ["#b", "#c", "#a", "#d"]
