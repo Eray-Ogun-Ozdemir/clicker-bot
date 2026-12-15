@@ -102,6 +102,34 @@ EN = {
     "Tarayıcı penceresi açılmadan oynatılıyor; durdurmak için {button} düğmesini kullan.":
         "Playing without a browser window; use {button} to stop.",
     "Bilinmeyen oynatma hızı: {speed}": "Unknown playback speed: {speed}",
+
+    # Repeating a playback
+    "Tekrar": "Repeat",
+    "Bir kez": "Once",
+    "Belirli sayıda": "A number of times",
+    "Durdurana kadar": "Until stopped",
+    "tur": "rounds",
+    "Turlar arası bekleme (sn)": "Pause between rounds (s)",
+    "Tur sayısı 1 ile {limit} arasında bir tam sayı olmalı.":
+        "The number of rounds must be a whole number from 1 to {limit}.",
+    "Turlar arası bekleme 0 ile {limit} sn arasında olmalı.":
+        "The pause between rounds must be from 0 to {limit} s.",
+    "Tur {number}": "Round {number}",
+    "Tur {number}/{total}": "Round {number}/{total}",
+    "Tekrar: {how}.": "Repeat: {how}.",
+    "{rounds} tur": "{rounds} rounds",
+    "durdurulana kadar": "until stopped",
+    "turlar arası {seconds} sn": "{seconds} s between rounds",
+    "{name}: {runs} turun hepsi geçti.": "{name}: all {runs} rounds passed.",
+    "{name}: {runs} turda {failed} hata. {passed} tur geçti.":
+        "{name}: {failed} of {runs} rounds failed. {passed} passed.",
+    "Tekrar elle durduruldu.": "The repeat was stopped by hand.",
+    "{step}. adım": "step {step}",
+    "… ve {count} hata daha (hepsi işlem günlüğünde).": "… and {count} more failures (all in the activity log).",
+    "SAYI|forever": "NUMBER|forever",
+    "SN": "SECONDS",
+    "Kaydı bu kadar tur oynat; forever ile Ctrl+C'ye kadar. Hata veren tur tekrarı durdurmaz.":
+        "Play the recording this many rounds; forever plays until Ctrl+C. A failing round does not stop the repeat.",
     "Adımlar arasındaki bekleme: normal (1–2 sn), fast (0,2–0,5 sn), instant (yok)":
         "Pause between steps: normal (1–2 s), fast (0.2–0.5 s), instant (none)",
     "Tarayıcı penceresi açmadan oynat": "Play without opening a browser window",

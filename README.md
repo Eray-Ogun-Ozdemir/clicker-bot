@@ -93,6 +93,18 @@ Above the buttons, **Oynatma hızı** (Playback speed) sets the pause between st
 
 **Tarayıcıyı göstermeden oynat** (Play without showing the browser) plays in a browser with no window, which is quicker and leaves the screen free. There is no in-browser bar then, so stop with **Oynatmayı durdur** in the app. Recording always shows the browser. Both choices are saved and apply to every playback, including from the inspector.
 
+### Playing a flow again and again
+
+**Tekrar** (Repeat) plays a flow in rounds. A round plays every test scenario once, each in a fresh browser.
+
+- **Bir kez** (Once) is the default and plays as before.
+- **Belirli sayıda** (A number of times) plays the number of rounds you enter.
+- **Durdurana kadar** (Until stopped) plays until you press **Oynatmayı durdur**.
+
+**Turlar arası bekleme** sets a pause between rounds, in seconds.
+
+A failing round never stops the repeat: the failure is noted and the next round starts. At the end, also when you stop by hand, a summary such as "20 turda 3 hata" lists each failed round with its scenario, step and error. Its screenshot shows in the inspector when **Hata olunca ekran görüntüsü kaydet** is on. The choice is saved with the other playback options. This is for catching problems that come and go, not for load testing: rounds run one after another, in one browser at a time.
+
 ### New tabs and popups
 
 When a step opens a new tab or a popup window, for example a link with `target="_blank"` or a sign-in window, the recorder follows it. Steps there are saved with the number of their tab: 1 is the tab the recording started in, and the tabs that steps open are numbered 2, 3… in the order they open. A closed tab keeps its number. The browser bar appears in every tab, so **Bitir** and **Durdur** can be used from any of them.
@@ -219,9 +231,11 @@ python recorder.py play session.json
 
 ```sh
 python recorder.py play --speed instant --headless session.json
+python recorder.py play --repeat 20 --repeat-pause 5 session.json
+python recorder.py play --repeat forever session.json
 ```
 
-`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
+`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. `--repeat` plays a number of rounds, or `forever` until Ctrl+C, with `--repeat-pause` seconds between them. A failing round does not stop the repeat; the summary is printed at the end, and the command exits with code 1 if any round failed. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
 ## Tests
 
@@ -232,7 +246,7 @@ The `tests/` folder holds a pytest suite. Browser tests record and replay flows 
 - **Bitir**, **İptal** and **Durdur**;
 - clicks under the control bar;
 - selectors and fallbacks, including after a layout change;
-- playback speed, playing without a window and the command line options;
+- playback speed, playing without a window, repeating in rounds and the command line options;
 - the main window: its sections, saved playback options, palette changes and reports from a run;
 - failures and test data.
 
@@ -270,6 +284,7 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `recorder.py` | Records and plays a flow in the browser, and the command line |
 | `flow_file.py` | The recording file: step kinds, validation, saving and test data variables |
 | `playback.py` | Plays one step: finds its tab and target, acts and checks the result |
+| `repeat.py` | Plays a flow in rounds and sums up the failed rounds; used by the app and the command line |
 | `credentials.py`, `mac_credentials.py` | Stored passwords in the macOS Keychain or Windows Credential Manager |
 | `inspector.py` | The inspector window, the step and test data dialogs |
 | `sidebar.py`, `library.py` | The collections tree and its `collections.json` storage |

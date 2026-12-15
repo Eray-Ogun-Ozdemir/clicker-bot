@@ -18,9 +18,11 @@ from inspector import RecordingInspector
 from library import Library
 from mascot import Mascot
 from recorder import SPEED_LABELS, SPEEDS, Control, run
+from repeat import SHOWN_FAILURES, Tally, describe, parse_pause, parse_rounds, repeat_rounds, round_caption
 from sidebar import CollectionsPanel
 
 LOGO = Path(__file__).parent / "assets" / "logo.png"
+REPEAT_MODES = {"once": "Bir kez", "count": "Belirli sayıda", "forever": "Durdurana kadar"}
 
 
 def url_message():
@@ -209,6 +211,73 @@ class MainWindow:
         self.headless = tk.BooleanVar(value=theme.read_setting("headless") is True)
         ttk.Checkbutton(options, text=t("Tarayıcıyı göstermeden oynat"), variable=self.headless,
                         command=lambda: save_option("headless", self.headless.get())).pack(side="right")
+        self.build_repeat_options()
+
+    def build_repeat_options(self):
+        """Tekrar: once, a number of rounds, or until stopped, with a pause between rounds."""
+        row = ttk.Frame(self.panel)
+        row.pack(fill="x", pady=(10, 0))
+        saved = theme.read_setting("repeat")
+        self.repeat = tk.StringVar(value=saved if saved in REPEAT_MODES else "once")
+        chooser, self.paint_repeat = theme.segmented(
+            row, t("Tekrar"), [(key, t(label)) for key, label in REPEAT_MODES.items()], self.repeat.get,
+            self.choose_repeat)
+        chooser.pack(side="left")
+        self.repeat_fields = tk.Frame(row, bg=theme.BG)
+        theme.on_palette_change(lambda: self.repeat_fields.configure(bg=theme.BG))
+        self.count_holder, self.repeat_count = theme.entry(
+            self.repeat_fields, str(theme.read_setting("repeatCount") or 10), width=6, justify="right")
+        self.count_label = ttk.Label(self.repeat_fields, text=t("tur"), foreground=theme.MUTED)
+        pause_box = ttk.Frame(self.repeat_fields)
+        pause_box.pack(side="right")
+        ttk.Label(pause_box, text=t("Turlar arası bekleme (sn)"), foreground=theme.MUTED).pack(side="left",
+                                                                                           padx=(16, 8))
+        holder, self.repeat_pause = theme.entry(
+            pause_box, str(theme.read_setting("repeatPause") or 0), width=5, justify="right")
+        holder.pack(side="left")
+        for field in (self.repeat_count, self.repeat_pause):
+            field.bind("<FocusOut>", lambda _: self.save_repeat_fields(), add="+")
+            field.bind("<Return>", lambda _: self.save_repeat_fields(), add="+")
+        self.show_repeat_fields()
+
+    def show_repeat_fields(self):
+        mode = self.repeat.get()
+        self.count_holder.pack_forget()
+        self.count_label.pack_forget()
+        if mode == "once":
+            self.repeat_fields.pack_forget()
+            return
+        self.repeat_fields.pack(side="left", padx=(12, 0), fill="x", expand=True)
+        if mode == "count":
+            self.count_holder.pack(side="left")
+            self.count_label.pack(side="left", padx=(6, 0))
+
+    def choose_repeat(self, key):
+        self.repeat.set(key)
+        self.paint_repeat()
+        self.show_repeat_fields()
+        save_option("repeat", key)
+
+    def save_repeat_fields(self):
+        """Keep valid values typed in the repeat fields; wrong ones are reported when a playback starts."""
+        for key, field, parse in (("repeatCount", self.repeat_count, parse_rounds),
+                                  ("repeatPause", self.repeat_pause, parse_pause)):
+            try:
+                value = parse(field.get())
+            except ValueError:
+                continue
+            if value is not None:
+                save_option(key, value)
+
+    def repeat_choice(self):
+        """(rounds, pause) for the next playback: rounds is 1, a number, or None for until stopped.
+        Raises ValueError for a wrong number."""
+        mode = self.repeat.get()
+        if mode == "once":
+            return 1, 0
+        self.save_repeat_fields()
+        rounds = parse_rounds(self.repeat_count.get()) if mode == "count" else None
+        return rounds, parse_pause(self.repeat_pause.get())
 
     def build_actions(self):
         actions = ttk.Frame(self.panel)
@@ -376,9 +445,12 @@ class MainWindow:
             self.start(True)
 
     def stop(self):
-        if self.control and not self.control.stopped:
+        # Between two rounds of a repeat the last browser is closed and its control already stopped,
+        # so the stop request itself decides.
+        if self.busy and not self.user_stop.is_set():
             self.user_stop.set()
-            self.control.stop()
+            if self.control:
+                self.control.stop()
             self.buttons[0].state(["disabled"])
             self.log(t("Durduruluyor…"))
 
@@ -453,6 +525,13 @@ class MainWindow:
     def start(self, recording, path=None, data=None):
         if self.busy:
             return
+        repeat = (1, 0)
+        if not recording:
+            try:
+                repeat = self.repeat_choice()
+            except ValueError as exc:
+                messagebox.showerror("Clicker Bot", str(exc))
+                return
         address = self.url.get().strip() if recording else None
         if recording:
             if not valid_url(address):
@@ -503,13 +582,17 @@ class MainWindow:
         if not recording and playback["headless"]:
             self.log(t("Tarayıcı penceresi açılmadan oynatılıyor; durdurmak için {button} düğmesini kullan.",
                        button=t("Oynatmayı durdur")))
-        args = (Path(path), address, credentials, cases, {} if recording else playback)
+        if repeat[0] != 1:
+            self.log(t("Tekrar: {how}.", how=describe(*repeat)))
+        args = (Path(path), address, credentials, cases, {} if recording else playback, repeat)
         threading.Thread(target=self.work, args=args, daemon=True).start()
 
-    def work(self, path, address, credentials, cases, playback):
-        """Run on the worker thread: record, or play every test scenario; report through self.events."""
+    def work(self, path, address, credentials, cases, playback, repeat=(1, 0)):
+        """Run on the worker thread: record, or play every test scenario, in rounds when repeating;
+        report through self.events."""
         events = self.events
         last = {"step": None}
+        rounds, pause = repeat
 
         def report(message):
             events.put(("status", message))
@@ -518,29 +601,47 @@ class MainWindow:
             last["step"] = index or last["step"]
             events.put(("step", index))
         try:
-            if address is not None or cases[0][0] is None:  # a recording, or a playback without test data
+            if address is not None or (rounds == 1 and cases[0][0] is None):
+                # A recording, or a single playback without test data: a failure is an error dialog.
                 run(path, address, report, data=cases[0][1], credentials=credentials, control=self.control,
                     on_step=on_step, **playback)
                 return
-            failed, halted = [], False
-            for number, case in cases:
-                if self.user_stop.is_set():
-                    break
-                if number > 1:
-                    self.control = Control()  # each run's closing browser stops its own control
-                caption = t("Senaryo {number}/{total}", number=number, total=len(cases))
-                report(f"— {caption}")
-                last["step"] = None
-                try:
-                    if not run(path, data=case, status=report, control=self.control, on_step=on_step,
-                               caption=caption, **playback):
-                        halted = True  # Durdur, or the browser tab was closed
-                        break
-                except Exception as exc:
-                    failed.append((number, last["step"]))
-                    events.put(("case_failed", (caption, last["step"], str(exc),
-                                                getattr(exc, "screenshot", None))))
-            events.put(("summary", (len(cases), failed, halted or self.user_stop.is_set())))
+            failed, halted, fresh = [], False, [True]
+            tally = Tally(path.name, rounds)
+
+            def play_round(round_number):
+                nonlocal halted
+                for number, case in cases:
+                    if self.user_stop.is_set():
+                        return False
+                    if not fresh[0]:
+                        self.control = Control()  # each run's closing browser stops its own control
+                    fresh[0] = False
+                    scenario = t("Senaryo {number}/{total}", number=number, total=len(cases)) if number else ""
+                    caption = " · ".join(part for part in (
+                        round_caption(round_number, rounds) if rounds != 1 else "", scenario) if part)
+                    report(f"— {caption}")
+                    last["step"] = None
+                    try:
+                        if not run(path, data=case, status=report, control=self.control, on_step=on_step,
+                                   caption=caption, **playback):
+                            halted = True  # Durdur, or the browser tab was closed
+                            return False
+                    except Exception as exc:
+                        failed.append((number, last["step"]))
+                        tally.fail(round_number, scenario, last["step"], str(exc))
+                        events.put(("case_failed", (caption, last["step"], str(exc),
+                                                    getattr(exc, "screenshot", None))))
+                tally.completed += 1
+                return True
+
+            repeat_rounds(rounds, pause, play_round, self.user_stop.is_set, self.user_stop.wait)
+            stopped = halted or self.user_stop.is_set()
+            if rounds == 1:
+                events.put(("summary", (len(cases), failed, stopped)))
+            else:
+                tally.stopped = stopped
+                events.put(("repeat_summary", tally))
         except Exception as exc:
             events.put(("error", (str(exc), getattr(exc, "screenshot", None))))
         finally:
@@ -600,6 +701,12 @@ class MainWindow:
             messagebox.showerror("Clicker Bot", message)
         else:
             self.log(t("{total} senaryonun hepsi geçti.", total=total))
+
+    def on_repeat_summary(self, tally):
+        self.log(tally.summary())
+        if tally.failures:
+            self.status.set(self.failed)
+            messagebox.showerror("Clicker Bot", tally.summary(limit=SHOWN_FAILURES))
 
     def on_error(self, value):
         message, screenshot = value
