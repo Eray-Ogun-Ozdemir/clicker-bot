@@ -91,7 +91,15 @@ class Tabs:
         if page.is_closed():
             raise ValueError(t("{tab}. sekme bu adımdan önce kapandı.", tab=number))
         if number > 1 or len(self.pages) > 1:
-            page.bring_to_front()
+            try:
+                page.bring_to_front()
+            except PlaywrightError:
+                if not page.is_closed():
+                    raise
+                # It closed after the check above, for example a popup closing itself.
+                if closed_ok:
+                    return page
+                raise ValueError(t("{tab}. sekme bu adımdan önce kapandı.", tab=number))
         return page
 
 

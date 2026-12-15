@@ -82,6 +82,18 @@ def test_moving_and_deleting_steps(open_flow):
     assert [s["action"] for s in window.steps] == ["click", "input"]
 
 
+def test_a_moved_step_takes_the_page_of_its_new_place(open_flow):
+    window = open_flow([{"action": "click", "url": URL, "selector": "#giris"},
+                        {"action": "click", "url": URL + "liste", "selector": "#sepet", "tab": 2},
+                        {"action": "password", "url": URL + "liste", "selector": "#parola", "credential": "r",
+                         "tab": 2}])
+    select(window, 3)
+    window.move_step(-1)
+    window.move_step(-1)
+    assert window.steps[0] == {"action": "password", "url": URL, "selector": "#parola", "credential": "r"}
+    assert window.steps[2] == {"action": "click", "url": URL + "liste", "selector": "#sepet", "tab": 2}
+
+
 @pytest.mark.parametrize("typed, tab", [("3", 3), ("1", None)])
 def test_the_tab_can_be_changed(root, answer, typed, tab):
     answer(lambda dialog: replace(dialog.tab, typed))
@@ -146,7 +158,7 @@ def test_the_add_step_menu_lists_every_kind(open_flow):
     labels = [menu.entrycget(i, "label") for i in range(menu.index("end") + 1) if menu.type(i) == "command"]
     assert labels == [inspector.add_label(kind) for kind in
                       (*inspector.ADD_BASICS, *inspector.ADD_INTERACTIONS, *inspector.ADD_CHECKS)]
-    assert len(labels) == 16
+    assert len(labels) == 17
 
 
 FRAGILE = "html > body:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)"
@@ -172,3 +184,138 @@ def test_editing_the_selector_drops_its_fallbacks(root, answer):
     assert StepDialog(root, step).result == {"action": "hover", "url": URL, "selector": "#c"}
     answer(lambda dialog: None)  # saved unchanged: the fallbacks stay
     assert StepDialog(root, step).result == step
+
+
+class FakeStore:
+    """The device's password store, in memory."""
+
+    def __init__(self, fail=False):
+        self.passwords, self.fail = {}, fail
+
+    def set_password(self, service, account, password):
+        if self.fail:
+            raise OSError("Anahtar Zinciri kilitli")
+        self.passwords[service, account] = password
+
+    def get_password(self, service, account):
+        return self.passwords.get((service, account))
+
+    def has_password(self, service, account):
+        return (service, account) in self.passwords
+
+    def delete_password(self, service, account):
+        return self.passwords.pop((service, account), None) is not None
+
+
+@pytest.fixture
+def store(monkeypatch):
+    fake = FakeStore()
+    monkeypatch.setattr(inspector.credentials, "credential_store", lambda: fake)
+    return fake
+
+
+def fill_password(selector, password):
+    def fill(dialog):
+        replace(dialog.selector, selector)
+        if password is not None:
+            dialog.password.insert(0, password)
+    return fill
+
+
+def test_adding_a_password_step_keeps_the_password_out_of_the_file(open_flow, answer, store, tmp_path):
+    window = open_flow([{"action": "click", "url": URL + "login", "selector": "#giris"}])
+    answer(fill_password("#parola", "çok gizli"))
+    window.add_step("password")
+    step = window.steps[1]
+    assert step == {"action": "password", "url": URL + "login", "selector": "#parola",
+                    "credential": step["credential"]}
+    assert store.passwords == {("Clicker Bot https://a.test", step["credential"]): "çok gizli"}
+    assert rows(window)[1] == ("Parola", "#parola", "Cihazda saklanan parola")
+    assert window.forget_holder.winfo_manager() == "pack" and not window.enter_holder.winfo_manager()
+    window.data["manual"] = True
+    window.save()
+    assert "çok gizli" not in (tmp_path / "flow.json").read_text(encoding="utf-8")
+
+
+def test_a_second_password_step_on_the_site_reuses_the_stored_password(open_flow, answer, store):
+    window = open_flow([{"action": "click", "url": URL, "selector": "#giris"}])
+    answer(fill_password("#parola", "gizli"))
+    window.add_step("password")
+    asked = {}
+    answer(lambda dialog: asked.setdefault("password", dialog.password) or replace(dialog.selector, "#tekrar"))
+    window.add_step("password")
+    assert asked["password"] is None
+    assert window.steps[1]["credential"] == window.steps[2]["credential"] and len(store.passwords) == 1
+
+
+def test_an_empty_password_is_refused(open_flow, answer, store):
+    window = open_flow([{"action": "click", "url": URL, "selector": "#giris"}])
+    seen = {}
+    answer(lambda dialog: seen.setdefault("dialog", dialog) and fill_password("#parola", None)(dialog))
+    window.add_step("password")
+    assert len(window.steps) == 1 and not store.passwords
+    assert "Parola boş bırakılamaz" in seen["dialog"].error.cget("text")
+
+
+def test_a_password_step_needs_https(open_flow, answer, store):
+    window = open_flow([{"action": "click", "url": "http://a.test/", "selector": "#giris"}])
+    answer(lambda dialog: pytest.fail("no dialog without HTTPS"))
+    window.add_step("password")
+    assert len(window.steps) == 1 and "HTTPS" in window.detail.get()
+
+
+def test_no_step_without_a_stored_password(open_flow, answer, monkeypatch):
+    monkeypatch.setattr(inspector.credentials, "credential_store", lambda: FakeStore(fail=True))
+    monkeypatch.setattr(inspector.messagebox, "showerror", lambda *a, **kw: None)
+    window = open_flow([{"action": "click", "url": URL, "selector": "#giris"}])
+    answer(fill_password("#parola", "gizli"))
+    window.add_step("password")
+    assert len(window.steps) == 1 and not window.dirty
+
+
+def test_playback_fills_the_added_password(open_flow, answer, store, monkeypatch):
+    from playwright.sync_api import sync_playwright
+    import playback
+    window = open_flow([{"action": "click", "url": URL, "selector": "#giris"}])
+    answer(fill_password("#parola", "gizli"))
+    window.add_step("password")
+    monkeypatch.setattr(playback, "credential_store", lambda: store)
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.route("https://a.test/**", lambda route: route.fulfill(
+            content_type="text/html", body='<input id="parola" type="password">'))
+        page.goto(URL)
+        playback.perform(page, window.steps[1], 3000)
+        assert page.input_value("#parola") == "gizli"
+        browser.close()
+
+
+def test_a_password_step_starts_on_the_selected_password_field(open_flow, answer, store):
+    window = open_flow([{"action": "click", "url": URL + "login", "selector": "input[data-test=password]"},
+                        {"action": "click", "url": URL + "login", "selector": "#giris"}])
+    select(window, 1)
+    seen = {}
+
+    def fill(dialog):
+        seen["selector"] = dialog.selector.get()
+        dialog.password.insert(0, "gizli")
+
+    answer(fill)
+    window.add_step("password")
+    assert seen["selector"] == "input[data-test=password]"
+    assert window.steps[1]["url"] == URL + "login"
+
+
+@pytest.mark.parametrize("other", ["https://b.test/", "http://a.test/"])
+def test_a_password_step_stays_on_its_site_when_moved(open_flow, other):
+    window = open_flow([{"action": "click", "url": other, "selector": "#baska"},
+                        {"action": "password", "url": URL + "login", "selector": "#parola", "credential": "r"},
+                        {"action": "click", "url": URL + "liste", "selector": "#sepet"}])
+    select(window, 2)
+    window.move_step(-1)
+    assert window.steps[0]["url"] == URL + "login"  # the password is stored for this site only
+    assert "başka bir siteye" in window.detail.get()
+    window.move_step(1)
+    window.move_step(1)
+    assert window.steps[2]["url"] == URL + "liste"  # the same site: it takes its new page
