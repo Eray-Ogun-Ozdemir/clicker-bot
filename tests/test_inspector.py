@@ -289,3 +289,33 @@ def test_playback_fills_the_added_password(open_flow, answer, store, monkeypatch
         playback.perform(page, window.steps[1], 3000)
         assert page.input_value("#parola") == "gizli"
         browser.close()
+
+
+def test_a_password_step_starts_on_the_selected_password_field(open_flow, answer, store):
+    window = open_flow([{"action": "click", "url": URL + "login", "selector": "input[data-test=password]"},
+                        {"action": "click", "url": URL + "login", "selector": "#giris"}])
+    select(window, 1)
+    seen = {}
+
+    def fill(dialog):
+        seen["selector"] = dialog.selector.get()
+        dialog.password.insert(0, "gizli")
+
+    answer(fill)
+    window.add_step("password")
+    assert seen["selector"] == "input[data-test=password]"
+    assert window.steps[1]["url"] == URL + "login"
+
+
+@pytest.mark.parametrize("other", ["https://b.test/", "http://a.test/"])
+def test_a_password_step_stays_on_its_site_when_moved(open_flow, other):
+    window = open_flow([{"action": "click", "url": other, "selector": "#baska"},
+                        {"action": "password", "url": URL + "login", "selector": "#parola", "credential": "r"},
+                        {"action": "click", "url": URL + "liste", "selector": "#sepet"}])
+    select(window, 2)
+    window.move_step(-1)
+    assert window.steps[0]["url"] == URL + "login"  # the password is stored for this site only
+    assert "başka bir siteye" in window.detail.get()
+    window.move_step(1)
+    window.move_step(1)
+    assert window.steps[2]["url"] == URL + "liste"  # the same site: it takes its new page

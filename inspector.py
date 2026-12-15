@@ -55,6 +55,14 @@ def add_label(kind):
     return t(extra[kind]) if kind in extra else step_label({"action": kind})
 
 
+def same_site(url, other):
+    """Whether a password stored for url's site also serves other: both HTTPS, on the same origin."""
+    try:
+        return origin_of(url) == origin_of(other)
+    except ValueError:  # not HTTPS
+        return False
+
+
 def step_title(step):
     return step_label(step) if step["action"] == "assert" else t("{name} adımı", name=step_label(step))
 
@@ -732,6 +740,9 @@ class RecordingInspector(tk.Toplevel):
         elif kind == "input":
             step = {"action": "input", "url": url, "selector": selector, "value": ""}
         elif kind == "password":
+            selected = self.steps[index] if index is not None else None
+            if selected and (selected["action"] == "password" or "password" in selected["selector"].lower()):
+                neighbour = selected  # the password goes into the field the selected step acts on
             return self.add_password_step(position, neighbour)
         elif kind == "select":
             step = {"action": "select", "url": url, "selector": selector, "values": []}
@@ -882,22 +893,28 @@ class RecordingInspector(tk.Toplevel):
         target = index + direction
         if 0 <= target < len(self.steps):
             self.steps[index], self.steps[target] = self.steps[target], self.steps[index]
-            self.take_neighbours_page(target)
+            moved = self.take_neighbours_page(target)
             self.changed(target)
+            if not moved:
+                self.show_message(t("Parola adımı başka bir siteye taşınamaz; sayfa adresi değişmedi."), error=True)
 
     def take_neighbours_page(self, index):
         """A moved step now runs on the page of the step after it (or before it, at the end), as a new
-        step there would; playback waits for that address before acting."""
+        step there would; playback waits for that address before acting. Returns False for a password
+        step next to another site's page: its password is stored for its own site, so it stays there."""
         step = self.steps[index]
         neighbours = self.steps[index + 1:index + 2] or self.steps[index - 1:index]
         if not neighbours:
-            return
+            return True
         neighbour = neighbours[0]
+        if step["action"] == "password" and not same_site(step["url"], neighbour["url"]):
+            return False
         step["url"] = neighbour["url"]
         if step["action"] not in ("sleep", "close"):  # a wait has no tab; close names the tab it closes
             step.pop("tab", None)
             if step_tab(neighbour) > 1:
                 step["tab"] = step_tab(neighbour)
+        return True
 
     def delete_step(self):
         index = self.selected_index()

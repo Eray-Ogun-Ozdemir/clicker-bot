@@ -203,6 +203,8 @@ EN = {
         "and is not written to the recording file.",
     "Parola boş bırakılamaz.": "The password can't be empty.",
     "Parola ekle": "Add password",
+    "Parola adımı başka bir siteye taşınamaz; sayfa adresi değişmedi.":
+        "A password step can't move to another site; its page address stays the same.",
     "Parola yalnızca bu cihazda saklanır, kayıt dosyasına yazılmaz.":
         "The password is stored only on this device and is not written to the recording file.",
     "Parolanın kendisi bu cihazda saklanır, kayıt dosyasında yer almaz.":
