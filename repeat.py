@@ -82,7 +82,7 @@ class Tally:
     def failure_lines(self, limit=None):
         lines = []
         for number, scenario, step, message in self.failures[:limit]:
-            where = [t("Tur {number}", number=number)]
+            where = [t("Tur {number}", number=number)] if self.rounds != 1 else []
             if scenario:
                 where.append(scenario)
             if step:

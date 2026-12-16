@@ -26,7 +26,7 @@ class Score:
 
 
 LEGEND = {"passed": ("SUCCESS", "geçti"), "failed": ("RED", "hata"), "waiting": ("SLASH", "koşmadı")}
-UNITS = {"run": "koşum", "scenario": "senaryo", "round": "tur"}
+UNITS = {"run": "koşum", "scenario": "senaryo", "recording": "kayıt", "round": "tur"}
 
 
 class Scoreboard(tk.Frame):

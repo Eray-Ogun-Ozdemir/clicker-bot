@@ -99,7 +99,7 @@ def play(window, monkeypatch, outcomes):
     for thread in threading.enumerate():
         if thread not in before:
             thread.join(10)
-    window.update()
+    window.apply_events()
     return shown
 
 

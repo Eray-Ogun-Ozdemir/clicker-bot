@@ -112,6 +112,17 @@ EN = {
     "koşum": "run",
     "senaryo": "scenarios",
 
+    # Playing a collection
+    "Koleksiyonu oynat": "Play collection",
+    "{name} koleksiyonunda kayıt yok.": "The collection {name} has no recordings.",
+    "{name} koleksiyonu oynatılıyor: {count} kayıt.": "Playing the collection {name}: {count} recordings.",
+    "Kayıt dosyası bulunamadı.": "The recording file was not found.",
+    "{name}: {passed} kaydın hepsi geçti.": "{name}: all {passed} recordings passed.",
+    "{name}: {total} kayıttan {passed} tanesi geçti, {failed} tanesi hata verdi.":
+        "{name}: {passed} of {total} recordings passed, {failed} failed.",
+    "Oynatma durduruldu; kalan kayıtlar çalıştırılmadı.": "Playback was stopped; the remaining recordings did not run.",
+    "kayıt": "recordings",
+
     # Repeating a playback
     "Tekrar": "Repeat",
     "Bir kez": "Once",

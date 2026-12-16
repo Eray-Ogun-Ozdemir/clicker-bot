@@ -100,7 +100,7 @@ def finish(window, thread_started):
     for thread in threading.enumerate():
         if thread not in thread_started:
             thread.join(10)
-    window.update()
+    window.apply_events()
 
 
 def test_repeating_a_number_of_times(window, monkeypatch, settings):

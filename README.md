@@ -29,7 +29,7 @@ Clicker Bot saves every flow as a local JSON file with a starting URL, a viewpor
 - **Replay with checks.** Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional. Play faster, without a browser window, or again and again in rounds.
 - **One flow, many scenarios.** Write <code>{{variables}}</code> in steps, fill a test data table and play every scenario in turn with a pass/fail summary.
 - **See the score.** A ring in the main window shows how the last run went: how many plays passed, failed or did not run.
-- **Stay organised.** Group flows into collections in the sidebar and open them by name. Passwords stay in the system keychain, never in the file.
+- **Stay organised.** Group flows into collections in the sidebar, open them by name and play a whole collection at once. Passwords stay in the system keychain, never in the file.
 
 ## Quick start
 
@@ -91,7 +91,7 @@ A failing round never stops the repeat: the failure is noted and the next round 
 
 ### The last run's score
 
-The ring in the top right of the main window shows how the last playback went. Green counts the plays that passed, red the ones that failed and grey the ones that did not run, because the playback was stopped before them. Beside it are the same three numbers. A single playback counts as one play, a playback with test data counts its scenarios, and a repeat counts its rounds: a round with any failing scenario is one failed round. The ring fills in as the playback goes and starts again with the next one.
+The ring in the top right of the main window shows how the last playback went. Green counts the plays that passed, red the ones that failed and grey the ones that did not run, because the playback was stopped before them. Beside it are the same three numbers. A single playback counts as one play, a playback with test data counts its scenarios, a collection counts its flows, and a repeat counts its rounds: a round with any failing scenario is one failed round. The ring fills in as the playback goes and starts again with the next one.
 
 ### New tabs and popups
 
@@ -191,7 +191,8 @@ Group flows by project under **KOLEKSİYONLAR** in the sidebar.
 - **Add automatically:** while a collection, or a flow in it, is selected in the sidebar, new recordings and hand-built flows join it.
 - **Add or remove by hand:** use **Koleksiyon** in the inspector header for the flow that is open. That menu can also create a collection.
 - **Open:** double-click a flow in the sidebar.
-- **More actions:** right-click (or Control-click) a flow to open it, play it or remove it from the collection. Right-click a collection to add existing flows, rename it or delete it.
+- **Play a whole collection:** select it, or a flow in it, and click **▶ Koleksiyonu oynat** under the tree, or right-click the collection. Its flows play in order, each with all of its test data scenarios. A failing flow, or one whose file is missing, does not stop the others. The score ring counts flows, and a summary lists each failure with its flow, scenario and step. **Tekrar** applies too: then a round plays the whole collection.
+- **More actions:** right-click (or Control-click) a flow to open it, play it or remove it from the collection. Right-click a collection to play it, add existing flows, rename it or delete it.
 - **Missing files:** a flow whose file was moved or deleted is marked with ⚠, and opening it offers to remove it.
 
 A collection only remembers where its flows are. Removing a flow or deleting a collection never deletes a file.
