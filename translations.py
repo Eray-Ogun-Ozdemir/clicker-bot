@@ -110,6 +110,10 @@ EN = {
     "Durdurana kadar": "Until stopped",
     "tur": "rounds",
     "Turlar arası bekleme (sn)": "Pause between rounds (s)",
+    "Tur sayısı": "Number of rounds",
+    "Her turda kayıt, tüm test senaryolarıyla yeni bir tarayıcıda baştan oynatılır. Hata veren tur tekrarı durdurmaz; sonda bir özet gösterilir.":
+        "Each round plays the recording from the start, with every test scenario, in a fresh browser. A failing "
+        "round does not stop the repeat; a summary is shown at the end.",
     "Tur sayısı 1 ile {limit} arasında bir tam sayı olmalı.":
         "The number of rounds must be a whole number from 1 to {limit}.",
     "Turlar arası bekleme 0 ile {limit} sn arasında olmalı.":

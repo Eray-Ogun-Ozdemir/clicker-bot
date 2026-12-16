@@ -6,13 +6,13 @@ import sys
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from urllib.parse import urlsplit
 
 import i18n
 import terms
 import theme
-from flow_file import load_recording, overwrite_recording, playback_cases, save_recording
+from flow_file import format_seconds, load_recording, overwrite_recording, playback_cases, save_recording
 from i18n import t
 from inspector import RecordingInspector
 from library import Library
@@ -47,6 +47,76 @@ def save_option(key, value):
         theme.save_setting(key, value)
     except OSError:
         pass  # cannot write the settings file: keep the choice for this session
+
+
+class RepeatDialog(simpledialog.Dialog):
+    """Choose how often a playback repeats and the pause between rounds."""
+
+    def __init__(self, parent, mode, count, pause):
+        self.mode, self.count, self.pause = mode, count, pause
+        super().__init__(parent, title=t("Tekrar"))
+
+    def body(self, master):
+        self.configure(bg=theme.BG)
+        master.configure(bg=theme.BG, padx=10, pady=6)
+        master.pack_configure(fill="both", expand=True)
+        tk.Label(master, text=t("Tekrar"), bg=theme.BG, fg=theme.INK, font=theme.font(17, True)).pack(anchor="w")
+        theme.divider(master, pady=(10, 12))
+        tk.Label(master, text=t("Her turda kayıt, tüm test senaryolarıyla yeni bir tarayıcıda baştan oynatılır. "
+                                "Hata veren tur tekrarı durdurmaz; sonda bir özet gösterilir."),
+                 bg=theme.BG, fg=theme.MUTED, font=theme.font(12), justify="left", wraplength=440).pack(anchor="w")
+        chooser, self.paint = theme.segmented(
+            master, "", [(key, t(label)) for key, label in REPEAT_MODES.items()], lambda: self.mode, self.choose)
+        chooser.pack(anchor="w", pady=(14, 0))
+        fields = tk.Frame(master, bg=theme.BG)
+        fields.pack(fill="x", pady=(14, 0))
+        self.count_label = tk.Label(fields, text=t("Tur sayısı"), bg=theme.BG, fg=theme.INK, font=theme.font(12, True))
+        self.count_label.grid(row=0, column=0, sticky="w", padx=(0, 12), pady=(0, 6))
+        holder, self.count_field = theme.entry(fields, str(self.count), width=8, justify="right")
+        holder.grid(row=1, column=0, sticky="w", padx=(0, 24))
+        self.pause_label = tk.Label(fields, text=t("Turlar arası bekleme (sn)"), bg=theme.BG, fg=theme.INK,
+                                    font=theme.font(12, True))
+        self.pause_label.grid(row=0, column=1, sticky="w", pady=(0, 6))
+        holder, self.pause_field = theme.entry(fields, str(self.pause), width=8, justify="right")
+        holder.grid(row=1, column=1, sticky="w")
+        self.error = tk.Label(master, bg=theme.BG, fg=theme.RED, font=theme.font(12), anchor="w", justify="left",
+                              wraplength=440)
+        self.enable_fields()
+        return self.count_field if self.mode == "count" else None
+
+    def choose(self, key):
+        self.mode = key
+        self.paint()
+        self.enable_fields()
+
+    def enable_fields(self):
+        for label, field, on in ((self.count_label, self.count_field, self.mode == "count"),
+                                 (self.pause_label, self.pause_field, self.mode != "once")):
+            field.configure(state="normal" if on else "disabled")
+            label.configure(fg=theme.INK if on else theme.MUTED)
+        self.error.pack_forget()
+
+    def buttonbox(self):
+        box = tk.Frame(self, bg=theme.BG, padx=20, pady=16)
+        box.pack(fill="x")
+        save, _ = theme.button(box, t("Kaydet"), self.ok, "Primary", "Medium.")
+        save.pack(side="right")
+        cancel, _ = theme.button(box, t("İptal"), self.cancel, "Outline", "Medium.")
+        cancel.pack(side="right", padx=(0, 8))
+        for field in (self.count_field, self.pause_field):
+            field.bind("<Return>", self.ok)
+        self.bind("<Escape>", self.cancel)
+
+    def validate(self):
+        try:
+            count = parse_rounds(self.count_field.get()) if self.mode == "count" else self.count
+            pause = parse_pause(self.pause_field.get()) if self.mode != "once" else self.pause
+        except ValueError as exc:
+            self.error.configure(text=f"⚠  {exc}")
+            self.error.pack(anchor="w", fill="x", pady=(10, 0))
+            return False
+        self.result = {"mode": self.mode, "count": count, "pause": pause}
+        return True
 
 
 class MainWindow:
@@ -86,6 +156,7 @@ class MainWindow:
         self.build_log()
         self.build_footer()
         root.protocol("WM_DELETE_WINDOW", self.close)
+        self.fit_window()
         self.update()
 
     # ---- building the window ----
@@ -208,76 +279,55 @@ class MainWindow:
             options, t("Oynatma hızı"), [(key, t(SPEED_LABELS[key])) for key in SPEEDS], self.speed.get,
             self.choose_speed)
         speed.pack(side="left")
+        self.build_repeat_button(options)
         self.headless = tk.BooleanVar(value=theme.read_setting("headless") is True)
-        ttk.Checkbutton(options, text=t("Tarayıcıyı göstermeden oynat"), variable=self.headless,
-                        command=lambda: save_option("headless", self.headless.get())).pack(side="right")
-        self.build_repeat_options()
+        self.headless_box = ttk.Checkbutton(options, text=t("Tarayıcıyı göstermeden oynat"), variable=self.headless,
+                                            command=lambda: save_option("headless", self.headless.get()))
+        self.headless_box.pack(side="right")
 
-    def build_repeat_options(self):
-        """Tekrar: once, a number of rounds, or until stopped, with a pause between rounds."""
-        row = ttk.Frame(self.panel)
-        row.pack(fill="x", pady=(10, 0))
+    def build_repeat_button(self, row):
+        """Tekrar: a button that shows the choice and opens the repeat dialog."""
         saved = theme.read_setting("repeat")
-        self.repeat = tk.StringVar(value=saved if saved in REPEAT_MODES else "once")
-        chooser, self.paint_repeat = theme.segmented(
-            row, t("Tekrar"), [(key, t(label)) for key, label in REPEAT_MODES.items()], self.repeat.get,
-            self.choose_repeat)
-        chooser.pack(side="left")
-        self.repeat_fields = tk.Frame(row, bg=theme.BG)
-        theme.on_palette_change(lambda: self.repeat_fields.configure(bg=theme.BG))
-        self.count_holder, self.repeat_count = theme.entry(
-            self.repeat_fields, str(theme.read_setting("repeatCount") or 10), width=6, justify="right")
-        self.count_label = ttk.Label(self.repeat_fields, text=t("tur"), foreground=theme.MUTED)
-        pause_box = ttk.Frame(self.repeat_fields)
-        pause_box.pack(side="right")
-        ttk.Label(pause_box, text=t("Turlar arası bekleme (sn)"), foreground=theme.MUTED).pack(side="left",
-                                                                                           padx=(16, 8))
-        holder, self.repeat_pause = theme.entry(
-            pause_box, str(theme.read_setting("repeatPause") or 0), width=5, justify="right")
-        holder.pack(side="left")
-        for field in (self.repeat_count, self.repeat_pause):
-            field.bind("<FocusOut>", lambda _: self.save_repeat_fields(), add="+")
-            field.bind("<Return>", lambda _: self.save_repeat_fields(), add="+")
-        self.show_repeat_fields()
+        self.repeat = {"mode": saved if saved in REPEAT_MODES else "once",
+                       "count": theme.read_setting("repeatCount") or 10,
+                       "pause": theme.read_setting("repeatPause") or 0}
+        holder, self.repeat_button = theme.button(row, "", self.open_repeat_dialog, "Outline", "Small.")
+        holder.pack(side="left", padx=(14, 0))
+        self.show_repeat()
 
-    def show_repeat_fields(self):
-        mode = self.repeat.get()
-        self.count_holder.pack_forget()
-        self.count_label.pack_forget()
-        if mode == "once":
-            self.repeat_fields.pack_forget()
+    def show_repeat(self):
+        mode, count, pause = self.repeat["mode"], self.repeat["count"], self.repeat["pause"]
+        text = t("{rounds} tur", rounds=count) if mode == "count" else t(REPEAT_MODES[mode])
+        if mode != "once" and pause:
+            text += " · " + t("{seconds} sn", seconds=format_seconds(pause))
+        self.repeat_button.configure(text="↻  " + text)
+
+    def open_repeat_dialog(self):
+        if self.busy:
             return
-        self.repeat_fields.pack(side="left", padx=(12, 0), fill="x", expand=True)
-        if mode == "count":
-            self.count_holder.pack(side="left")
-            self.count_label.pack(side="left", padx=(6, 0))
+        result = RepeatDialog(self.root, **self.repeat).result
+        if result:
+            self.set_repeat(**result)
 
-    def choose_repeat(self, key):
-        self.repeat.set(key)
-        self.paint_repeat()
-        self.show_repeat_fields()
-        save_option("repeat", key)
+    def fit_window(self):
+        """Small enough for a laptop, big enough that every option, the buttons and the status line show."""
+        self.root.update_idletasks()
+        self.root.minsize(max(800, self.root.winfo_reqwidth()), max(620, self.root.winfo_reqheight()))
 
-    def save_repeat_fields(self):
-        """Keep valid values typed in the repeat fields; wrong ones are reported when a playback starts."""
-        for key, field, parse in (("repeatCount", self.repeat_count, parse_rounds),
-                                  ("repeatPause", self.repeat_pause, parse_pause)):
-            try:
-                value = parse(field.get())
-            except ValueError:
-                continue
-            if value is not None:
-                save_option(key, value)
+    def set_repeat(self, mode, count, pause):
+        self.repeat = {"mode": mode, "count": count, "pause": pause}
+        save_option("repeat", mode)
+        save_option("repeatCount", count)
+        save_option("repeatPause", pause)
+        self.show_repeat()
+        self.fit_window()  # a longer choice such as "100 tur · 2,5 sn" needs a little more width
 
     def repeat_choice(self):
-        """(rounds, pause) for the next playback: rounds is 1, a number, or None for until stopped.
-        Raises ValueError for a wrong number."""
-        mode = self.repeat.get()
+        """(rounds, pause) for the next playback: rounds is 1, a number, or None for until stopped."""
+        mode = self.repeat["mode"]
         if mode == "once":
             return 1, 0
-        self.save_repeat_fields()
-        rounds = parse_rounds(self.repeat_count.get()) if mode == "count" else None
-        return rounds, parse_pause(self.repeat_pause.get())
+        return (self.repeat["count"] if mode == "count" else None), self.repeat["pause"]
 
     def build_actions(self):
         actions = ttk.Frame(self.panel)
@@ -525,13 +575,7 @@ class MainWindow:
     def start(self, recording, path=None, data=None):
         if self.busy:
             return
-        repeat = (1, 0)
-        if not recording:
-            try:
-                repeat = self.repeat_choice()
-            except ValueError as exc:
-                messagebox.showerror("Clicker Bot", str(exc))
-                return
+        repeat = (1, 0) if recording else self.repeat_choice()
         address = self.url.get().strip() if recording else None
         if recording:
             if not valid_url(address):

@@ -2,6 +2,7 @@
 import json
 import sys
 import threading
+import tkinter as tk
 import time
 
 import pytest
@@ -104,9 +105,8 @@ def finish(window, thread_started):
 
 def test_repeating_a_number_of_times(window, monkeypatch, settings):
     captions = fake_runs(monkeypatch, fail_on={2})
-    window.choose_repeat("count")
-    window.repeat_count.delete(0, "end")
-    window.repeat_count.insert(0, "3")
+    window.set_repeat("count", 3, 0)
+    assert window.repeat_button.cget("text") == "↻  3 tur"
     before = set(threading.enumerate())
     window.start(False, window.file)
     finish(window, before)
@@ -119,9 +119,8 @@ def test_repeating_a_number_of_times(window, monkeypatch, settings):
 
 def test_stopping_during_the_pause_between_rounds(window, monkeypatch):
     captions = fake_runs(monkeypatch)
-    window.choose_repeat("forever")
-    window.repeat_pause.delete(0, "end")
-    window.repeat_pause.insert(0, "30")
+    window.set_repeat("forever", 10, 30)
+    assert window.repeat_button.cget("text") == "↻  Durdurana kadar · 30 sn"
     before = set(threading.enumerate())
     window.start(False, window.file)
     deadline = time.monotonic() + 5
@@ -134,13 +133,66 @@ def test_stopping_during_the_pause_between_rounds(window, monkeypatch):
     assert "giris.json: 1 turun hepsi geçti. Tekrar elle durduruldu." in window.history.get("1.0", "end")
 
 
-def test_a_wrong_number_of_rounds_stops_before_playing(window, monkeypatch):
-    captions = fake_runs(monkeypatch)
-    window.choose_repeat("count")
-    window.repeat_count.delete(0, "end")
-    window.repeat_count.insert(0, "sıfır")
-    window.start(False, window.file)
-    assert captions == [] and not window.busy and window.shown[0].startswith("Tur sayısı")
+def dialog(root, monkeypatch, answer, **chosen):
+    """Open the repeat dialog with chosen values; answer(dialog) fills it in before it waits."""
+    shown = {}
+
+    def wait(self, window=None):
+        shown["dialog"] = self
+        answer(self)
+    monkeypatch.setattr(app.RepeatDialog, "wait_window", wait)
+    result = app.RepeatDialog(root, **({"mode": "once", "count": 10, "pause": 0} | chosen)).result
+    shown["dialog"].destroy()
+    return result, shown["dialog"]
+
+
+def test_the_dialog_returns_the_choice(root, monkeypatch):
+    def answer(box):
+        box.choose("count")
+        assert str(box.count_field.cget("state")) == "normal" and str(box.pause_field.cget("state")) == "normal"
+        box.count_field.delete(0, "end")
+        box.count_field.insert(0, "25")
+        box.pause_field.delete(0, "end")
+        box.pause_field.insert(0, "2,5")
+        box.ok()
+    result, _ = dialog(root, monkeypatch, answer)
+    assert result == {"mode": "count", "count": 25, "pause": 2.5}
+
+
+def test_the_dialog_refuses_a_wrong_number(root, monkeypatch):
+    errors = []
+
+    def answer(box):
+        box.count_field.delete(0, "end")
+        box.count_field.insert(0, "sıfır")
+        box.ok()
+        errors.append(box.error.cget("text"))  # the dialog stays open with the reason
+    result, _ = dialog(root, monkeypatch, answer, mode="count")
+    assert result is None and errors[0].startswith("⚠  Tur sayısı")
+
+
+def test_once_leaves_the_fields_off(root, monkeypatch):
+    def answer(box):
+        assert str(box.count_field.cget("state")) == "disabled" and str(box.pause_field.cget("state")) == "disabled"
+        box.choose("forever")
+        assert str(box.count_field.cget("state")) == "disabled" and str(box.pause_field.cget("state")) == "normal"
+        box.ok()
+    result, _ = dialog(root, monkeypatch, answer, count=7, pause=3)
+    assert result == {"mode": "forever", "count": 7, "pause": 3}
+
+
+def test_the_choice_is_restored(window, root, settings):
+    window.set_repeat("count", 20, 5)
+    again = app.MainWindow(tk.Toplevel(root))
+    assert again.repeat_choice() == (20, 5) and again.repeat_button.cget("text") == "↻  20 tur · 5 sn"
+
+
+def test_the_window_cannot_shrink_below_its_options_and_buttons(window, root):
+    before = root.minsize()
+    window.set_repeat("count", 100_000, 2.5)  # the longest choice widens the playback row
+    root.update_idletasks()
+    width, height = root.minsize()
+    assert width >= root.winfo_reqwidth() and height >= root.winfo_reqheight() and width > before[0]
 
 
 def test_once_plays_as_before(window, monkeypatch):

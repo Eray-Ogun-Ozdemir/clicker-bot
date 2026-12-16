@@ -95,13 +95,13 @@ Above the buttons, **Oynatma hızı** (Playback speed) sets the pause between st
 
 ### Playing a flow again and again
 
-**Tekrar** (Repeat) plays a flow in rounds. A round plays every test scenario once, each in a fresh browser.
+The **↻** button next to **Oynatma hızı** shows how often a playback repeats; click it to change that in a small window. A round plays every test scenario once, each in a fresh browser.
 
 - **Bir kez** (Once) is the default and plays as before.
 - **Belirli sayıda** (A number of times) plays the number of rounds you enter.
 - **Durdurana kadar** (Until stopped) plays until you press **Oynatmayı durdur**.
 
-**Turlar arası bekleme** sets a pause between rounds, in seconds.
+**Turlar arası bekleme (sn)** sets a pause between rounds, in seconds. The button then reads, for example, **↻ 20 tur · 5 sn**.
 
 A failing round never stops the repeat: the failure is noted and the next round starts. At the end, also when you stop by hand, a summary such as "20 turda 3 hata" lists each failed round with its scenario, step and error. Its screenshot shows in the inspector when **Hata olunca ekran görüntüsü kaydet** is on. The choice is saved with the other playback options. This is for catching problems that come and go, not for load testing: rounds run one after another, in one browser at a time.
 
