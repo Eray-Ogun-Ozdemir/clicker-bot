@@ -716,12 +716,30 @@ class MainWindow:
                         score.passed += 1
                     show_score(score)
 
+            def where_now(round_number, position=None):
+                """Where the run is, for the status badge: "Tur 2/5 · sepet (2/3)"."""
+                parts = [round_caption(round_number, rounds)] if rounds != 1 else []
+                if suite and position is not None:
+                    parts.append(f"{plays[position][0].stem} ({position + 1}/{len(plays)})")
+                return " · ".join(parts)
+
+            def wait(seconds):
+                events.put(("progress", t("Turlar arası bekleme · sıradaki: {next}",
+                                          next=round_caption(next_round[0], rounds))))
+                self.user_stop.wait(seconds)
+
+            next_round = [1]
+
             def play_round(round_number):
                 nonlocal halted
+                next_round[0] = round_number + 1
                 round_failed = False
-                for recording, recording_cases in plays:
+                for position, (recording, recording_cases) in enumerate(plays):
                     if self.user_stop.is_set():
                         return False
+                    progress = where_now(round_number, position)
+                    if progress:
+                        events.put(("progress", t("Oynatılıyor") + " · " + progress))
                     title = recording.stem if suite else ""
                     if isinstance(recording_cases, Exception):  # it could not be loaded: a failed recording
                         tally.fail(round_number, title, None, str(recording_cases))
@@ -761,7 +779,7 @@ class MainWindow:
                 count("round", round_failed)
                 return True
 
-            repeat_rounds(rounds, pause, play_round, self.user_stop.is_set, self.user_stop.wait)
+            repeat_rounds(rounds, pause, play_round, self.user_stop.is_set, wait)
             stopped = halted or self.user_stop.is_set()
             tally.stopped = stopped
             if rounds != 1:
@@ -868,6 +886,11 @@ class MainWindow:
         self.status.set(self.failed)
         self.log(message)
         messagebox.showerror("Clicker Bot", message)
+
+    def on_progress(self, text):
+        """Where a repeat or a collection is, shown on the status badge."""
+        if self.busy and self.status.get() != self.failed:
+            self.status.set(text)
 
     def on_status(self, message):
         self.log(message)

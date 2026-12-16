@@ -123,9 +123,14 @@ def test_stopping_during_the_pause_between_rounds(window, monkeypatch):
     assert window.repeat_button.cget("text") == "↻  Durdurana kadar · 30 sn"
     before = set(threading.enumerate())
     window.start(False, window.file)
+    statuses = []
+    window.status.trace_add("write", lambda *_: statuses.append(window.status.get()))
+    pausing = "Turlar arası bekleme · sıradaki: Tur 2"
     deadline = time.monotonic() + 5
-    while not captions and time.monotonic() < deadline:
+    while pausing not in statuses and time.monotonic() < deadline:  # the round, then the pause after it
+        window.apply_events()
         time.sleep(0.01)
+    assert statuses[-2:] == ["Oynatılıyor · Tur 1", pausing]
     started = time.monotonic()
     window.stop()
     finish(window, before)

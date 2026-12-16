@@ -69,7 +69,12 @@ def test_every_recording_plays_and_a_failure_does_not_stop_the_rest(window, monk
 
 
 def test_all_passing(window, monkeypatch):
+    statuses = []
+    window.status.trace_add("write", lambda *_: statuses.append(window.status.get()))
     play(window, monkeypatch)
+    assert [s for s in statuses if "(" in s] == ["Oynatılıyor · giris (1/3)", "Oynatılıyor · sepet (2/3)",
+                                                 "Oynatılıyor · odeme (3/3)"]
+    assert statuses[-1] == "Hazır"
     assert window.shown == [] and "Giriş testleri: 3 kaydın hepsi geçti." in window.history.get("1.0", "end")
 
 

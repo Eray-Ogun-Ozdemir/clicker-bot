@@ -162,6 +162,7 @@ class CollectionsPanel(tk.Frame):
                 self.tree.selection_set(item)
                 self.tree.focus(item)
                 self.tree.see(item)
+        self.show_play_button()  # <<TreeviewSelect>> arrives later, from the event loop
 
     def add_recordings(self, name):
         files = filedialog.askopenfilenames(parent=self, title=t("{name} koleksiyonuna kayıt ekle", name=name),

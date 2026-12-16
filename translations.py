@@ -141,6 +141,7 @@ EN = {
     "Tur {number}": "Round {number}",
     "Tur {number}/{total}": "Round {number}/{total}",
     "Tekrar: {how}.": "Repeat: {how}.",
+    "Turlar arası bekleme · sıradaki: {next}": "Pause between rounds · next: {next}",
     "{rounds} tur": "{rounds} rounds",
     "durdurulana kadar": "until stopped",
     "turlar arası {seconds} sn": "{seconds} s between rounds",
