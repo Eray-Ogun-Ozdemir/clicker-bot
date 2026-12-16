@@ -21,7 +21,7 @@ Clicker Bot'u kullanmadan önce bu koşulları kabul etmen gerekir. Uygulama ilk
 
 **5. Parolalar.** Hesap bilgileri bölümüne girilen parolalar kayıt dosyasına yazılmaz; işletim sisteminin anahtar zincirinde saklanır. Hangi hesapları ve parolaları kullandığından ve bunların güvenliğinden sen sorumlusun.
 
-**6. Üçüncü taraf bileşenler.** Clicker Bot; Playwright (Apache-2.0), Chromium veya Google Chrome ve Windows'ta keyring (MIT) kullanır. Bunlar kendi lisanslarına tabidir. Logo ve lama pozları Google Emoji Kitchen ile, Noto Emoji (Apache-2.0) temel alınarak oluşturulmuştur.
+**6. Üçüncü taraf bileşenler.** Clicker Bot; Playwright (Apache-2.0), Chromium veya Google Chrome ve Windows'ta keyring (MIT) kullanır. Bunlar kendi lisanslarına tabidir. Logo, Google Emoji Kitchen ile, Noto Emoji (Apache-2.0) temel alınarak oluşturulmuştur.
 
 **7. Değişiklikler.** Bu koşullar değişebilir. Yeni bir sürüm yayımlandığında uygulama koşulları yeniden gösterir ve yeniden kabul etmeni ister.
 
@@ -42,6 +42,6 @@ Clicker Bot'u kullanmadan önce bu koşulları kabul etmen gerekir. Uygulama ilk
 
 **5. Passwords.** Passwords entered under account details are not written to recording files; they are kept in the operating system's keychain. You are responsible for which accounts and passwords you use and for keeping them safe.
 
-**6. Third-party components.** Clicker Bot uses Playwright (Apache-2.0), Chromium or Google Chrome, and keyring (MIT) on Windows. These are subject to their own licenses. The logo and llama poses were made with Google Emoji Kitchen, based on Noto Emoji (Apache-2.0).
+**6. Third-party components.** Clicker Bot uses Playwright (Apache-2.0), Chromium or Google Chrome, and keyring (MIT) on Windows. These are subject to their own licenses. The logo was made with Google Emoji Kitchen, based on Noto Emoji (Apache-2.0).
 
 **7. Changes.** These terms may change. When a new version is published, the app shows the terms again and asks you to accept them again.

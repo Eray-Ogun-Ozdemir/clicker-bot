@@ -43,7 +43,7 @@ body:
         - Test data (Test verisi)
         - Collections (Koleksiyonlar)
         - Account details and stored passwords
-        - Appearance or mascot
+        - Appearance or score
         - Windows build
         - Other
     validations:

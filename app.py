@@ -1,5 +1,6 @@
 """The main window: starting URL, preparation mode, account details, playback options, the log and
 the collections sidebar. Recording and playback run on a worker thread that reports through a queue."""
+import copy
 import os
 import queue
 import sys
@@ -16,8 +17,8 @@ from flow_file import format_seconds, load_recording, overwrite_recording, playb
 from i18n import t
 from inspector import RecordingInspector
 from library import Library
-from mascot import Mascot
 from recorder import SPEED_LABELS, SPEEDS, Control, run
+from scoreboard import Score, Scoreboard
 from repeat import SHOWN_FAILURES, Tally, describe, parse_pause, parse_rounds, repeat_rounds, round_caption
 from sidebar import CollectionsPanel
 
@@ -196,7 +197,8 @@ class MainWindow:
     def build_header(self):
         header = ttk.Frame(self.panel)
         header.pack(fill="x")
-        self.mascot = Mascot(header)
+        self.scoreboard = Scoreboard(header)
+        self.scoreboard.pack(side="right")
         title = ttk.Frame(header)
         title.pack(side="left")
         ttk.Label(title, text="➤   " + t("MASAÜSTÜ YARDIMCISI"), foreground=theme.MUTED,
@@ -420,7 +422,6 @@ class MainWindow:
 
     def reject_url(self):
         """Point at the starting URL when it is missing or invalid."""
-        self.mascot.move("fail")
         self.status.set(self.failed)
         self.show_url_error(url_message())
         self.url.focus_set()
@@ -616,7 +617,6 @@ class MainWindow:
         self.recorded = Path(path) if recording else None
         self.user_stop.clear()
         self.control = Control()
-        self.mascot.move("recording" if recording else "playing")
         self.buttons[0].configure(text="■   " + (t("Kaydı bitir") if recording else t("Oynatmayı durdur")))
         for button in self.buttons[1:]:
             button.state(["disabled"])
@@ -644,17 +644,37 @@ class MainWindow:
         def on_step(index):
             last["step"] = index or last["step"]
             events.put(("step", index))
+
+        def show_score(score):
+            events.put(("score", copy.copy(score)))  # a snapshot: the worker keeps counting
         try:
-            if address is not None or (rounds == 1 and cases[0][0] is None):
-                # A recording, or a single playback without test data: a failure is an error dialog.
+            if address is not None:  # a recording
                 run(path, address, report, data=cases[0][1], credentials=credentials, control=self.control,
                     on_step=on_step, **playback)
                 return
+            if rounds == 1 and cases[0][0] is None:
+                # A single playback without test data: a failure is an error dialog.
+                score = Score(path.name, "run", 1)
+                show_score(score)
+                try:
+                    if run(path, data=cases[0][1], status=report, control=self.control, on_step=on_step,
+                           **playback):
+                        score.passed = 1
+                except Exception:
+                    score.failed = 1
+                    raise
+                finally:
+                    show_score(score)
+                return
             failed, halted, fresh = [], False, [True]
             tally = Tally(path.name, rounds)
+            # The score counts scenarios when playing once, rounds when repeating.
+            score = Score(path.name, "scenario", len(cases)) if rounds == 1 else Score(path.name, "round", rounds)
+            show_score(score)
 
             def play_round(round_number):
                 nonlocal halted
+                round_failed = False
                 for number, case in cases:
                     if self.user_stop.is_set():
                         return False
@@ -671,12 +691,22 @@ class MainWindow:
                                    caption=caption, **playback):
                             halted = True  # Durdur, or the browser tab was closed
                             return False
+                        if rounds == 1:
+                            score.passed += 1
                     except Exception as exc:
                         failed.append((number, last["step"]))
                         tally.fail(round_number, scenario, last["step"], str(exc))
                         events.put(("case_failed", (caption, last["step"], str(exc),
                                                     getattr(exc, "screenshot", None))))
+                        if rounds == 1 or not round_failed:
+                            score.failed += 1  # a round counts once, however many scenarios fail in it
+                        round_failed = True
+                    if rounds == 1:
+                        show_score(score)
                 tally.completed += 1
+                if rounds != 1:
+                    score.passed += not round_failed
+                    show_score(score)
                 return True
 
             repeat_rounds(rounds, pause, play_round, self.user_stop.is_set, self.user_stop.wait)
@@ -706,7 +736,6 @@ class MainWindow:
         if self.inspector:
             self.inspector.set_busy(False)
         if self.status.get() != self.failed:
-            self.mascot.move("idle")
             self.status.set(self.ready)
         self.buttons[0].configure(text=self.start_label())
         for button in self.buttons:
@@ -727,7 +756,6 @@ class MainWindow:
             self.inspector.show_message(f"{where} · {message}", error=True)
             self.inspector.show_screenshot(screenshot)
             self.inspector.deiconify()
-        self.mascot.move("fail")
         self.log(f"{where}: {message}")
 
     def on_summary(self, value):
@@ -746,6 +774,9 @@ class MainWindow:
         else:
             self.log(t("{total} senaryonun hepsi geçti.", total=total))
 
+    def on_score(self, score):
+        self.scoreboard.show(score)
+
     def on_repeat_summary(self, tally):
         self.log(tally.summary())
         if tally.failures:
@@ -762,7 +793,6 @@ class MainWindow:
             self.inspector.deiconify()
         if screenshot:
             message += "\n\n" + t("Ekran görüntüsü kaydedildi: {name}", name=screenshot.name)
-        self.mascot.move("fail")
         self.status.set(self.failed)
         self.log(message)
         messagebox.showerror("Clicker Bot", message)

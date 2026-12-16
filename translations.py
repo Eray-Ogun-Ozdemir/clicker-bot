@@ -103,6 +103,15 @@ EN = {
         "Playing without a browser window; use {button} to stop.",
     "Bilinmeyen oynatma hızı: {speed}": "Unknown playback speed: {speed}",
 
+    # The last run's score
+    "SON KOŞUM": "LAST RUN",
+    "Henüz koşum yok": "No runs yet",
+    "geçti": "passed",
+    "hata": "failed",
+    "koşmadı": "not run",
+    "koşum": "run",
+    "senaryo": "scenarios",
+
     # Repeating a playback
     "Tekrar": "Repeat",
     "Bir kez": "Once",
