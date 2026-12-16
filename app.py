@@ -159,6 +159,8 @@ class MainWindow:
         self.build_footer()
         root.protocol("WM_DELETE_WINDOW", self.close)
         self.fit_window()
+        # Tcl timers outlive the window: a tick left behind would fire into the next window's event loop.
+        root.bind("<Destroy>", lambda event: event.widget is root and root.after_cancel(self.tick), add="+")
         self.update()
 
     # ---- building the window ----
@@ -733,10 +735,20 @@ class MainWindow:
             def play_round(round_number):
                 nonlocal halted
                 next_round[0] = round_number + 1
-                round_failed = False
+                round_failed = recording_failed = False
+
+                def stop_here():
+                    """Halted partway: what already failed still counts, as the summary counts it."""
+                    if recording_failed:
+                        count("recording", True)
+                    if round_failed:
+                        count("round", True)
+                    return False
+
                 for position, (recording, recording_cases) in enumerate(plays):
+                    recording_failed = False  # the one before is already counted
                     if self.user_stop.is_set():
-                        return False
+                        return stop_here()
                     progress = where_now(round_number, position)
                     if progress:
                         events.put(("progress", t("Oynatılıyor") + " · " + progress))
@@ -747,12 +759,15 @@ class MainWindow:
                         round_failed = True
                         count("recording", True)
                         continue
-                    recording_failed = False
                     for number, case in recording_cases:
                         if self.user_stop.is_set():
-                            return False
+                            return stop_here()
                         if not fresh[0]:
                             self.control = Control()  # each run's closing browser stops its own control
+                            # stop() may have signalled the old control just before; it sets user_stop
+                            # first, so a stop from now on reaches the new control.
+                            if self.user_stop.is_set():
+                                return stop_here()
                         fresh[0] = False
                         scenario = (t("Senaryo {number}/{total}", number=number, total=len(recording_cases))
                                     if number else "")
@@ -765,7 +780,7 @@ class MainWindow:
                             if not run(recording, data=case, status=report, control=self.control,
                                        on_step=on_step, caption=caption, **playback):
                                 halted = True  # Durdur, or the browser tab was closed
-                                return False
+                                return stop_here()
                             count("scenario", False)
                         except Exception as exc:
                             failed.append((number, last["step"]))
@@ -796,7 +811,7 @@ class MainWindow:
     def update(self):
         """Apply the worker's reports on the Tk thread, ten times a second."""
         self.apply_events()
-        self.root.after(100, self.update)
+        self.tick = self.root.after(100, self.update)
 
     def apply_events(self):
         while not self.events.empty():

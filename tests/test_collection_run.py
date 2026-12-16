@@ -149,3 +149,40 @@ def test_the_menu_plays_the_collection(window, monkeypatch):
     assert labels[0] == "Koleksiyonu oynat"
     panel.menu.invoke(0)
     assert played == ["Giriş testleri"]
+
+
+def test_a_stop_after_a_failure_still_counts_it(window, monkeypatch):
+    captions, scores = play(window, monkeypatch, fail={"giris · Senaryo 1/2"}, stop_at="giris · Senaryo 2/2")
+    assert scores[-1] == ("recording", 0, 1, 2)  # giris failed before the stop; the other two did not run
+
+
+def test_a_stop_after_a_failed_round_still_counts_it(window, monkeypatch):
+    window.set_repeat("count", 3, 0)
+    captions, scores = play(window, monkeypatch, fail={"Tur 1/3 · giris · Senaryo 1/2"},
+                            stop_at="Tur 1/3 · sepet")
+    assert scores[-1] == ("round", 0, 1, 2)
+
+
+def test_a_stop_between_two_scenarios_opens_no_browser(window, monkeypatch):
+    """stop() signals the control of the run that just ended; the next scenario must not start."""
+    captions = []
+
+    class Control:
+        def __init__(self):
+            if captions:  # the worker replaces the control between giris's two scenarios: stop() lands now
+                window.user_stop.set()  # what stop() does, without its Tk calls from this thread
+                window.control.stop()
+            self.stopped = False
+
+        def stop(self, cancel=False):
+            self.stopped = True
+
+    monkeypatch.setattr(app, "Control", Control)
+    monkeypatch.setattr(app, "run", lambda path, *args, caption="", **kwargs: captions.append(caption) or True)
+    before = set(threading.enumerate())
+    window.play_collection("Giriş testleri")
+    for thread in threading.enumerate():
+        if thread not in before:
+            thread.join(10)
+    window.apply_events()
+    assert captions == ["giris · Senaryo 1/2"]
