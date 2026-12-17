@@ -3,8 +3,8 @@
 Used by the main window and the command line; it knows nothing about Tk or Playwright. A round plays
 every test scenario once. A failing round never stops the repeat.
 """
-from flow_file import format_seconds
-from i18n import t
+from flow_file import KEEP_SCREENSHOTS, format_seconds
+from i18n import t, tn
 
 MAX_ROUNDS = 100_000
 MAX_PAUSE = 3600  # seconds between rounds
@@ -49,11 +49,11 @@ class Tally:
     def __init__(self, name, rounds):
         self.name, self.rounds = name, rounds
         self.completed = 0  # rounds that played every scenario
-        self.failures = []  # (round, scenario caption or "", step number or None, message)
+        self.failures = []  # (round, scenario caption or "", step number or None, message, screenshot or None)
         self.stopped = False
 
-    def fail(self, number, scenario, step, message):
-        self.failures.append((number, scenario, step, message))
+    def fail(self, number, scenario, step, message, screenshot=None):
+        self.failures.append((number, scenario, step, message, screenshot))
 
     @property
     def failed_rounds(self):
@@ -71,25 +71,33 @@ class Tally:
 
     def headline(self):
         if not self.failures:
-            text = t("{name}: {runs} turun hepsi geçti.", name=self.name, runs=self.played)
+            text = tn("{name}: {runs} turun hepsi geçti.", self.played, name=self.name, runs=self.played)
         else:
-            text = t("{name}: {runs} turda {failed} hata. {passed} tur geçti.", name=self.name,
-                     runs=self.played, failed=len(self.failed_rounds), passed=self.passed)
+            text = tn("{name}: {runs} turda {failed} hata. {passed} tur geçti.", self.played, name=self.name,
+                      runs=self.played, failed=len(self.failed_rounds), passed=self.passed)
         if self.stopped:
             text += " " + t("Tekrar elle durduruldu.")
         return text
 
     def failure_lines(self, limit=None):
-        lines = []
-        for number, scenario, step, message in self.failures[:limit]:
+        lines, pruned = [], False
+        for number, scenario, step, message, screenshot in self.failures[:limit]:
             where = [t("Tur {number}", number=number)] if self.rounds != 1 else []
             if scenario:
                 where.append(scenario)
             if step:
                 where.append(t("{step}. adım", step=step))
-            lines.append(" · ".join(where) + f": {message}")
+            line = " · ".join(where) + f": {message}"
+            if screenshot:
+                line += " " + t("(ekran görüntüsü: {name})", name=screenshot.name)
+                pruned = pruned or not screenshot.exists()
+            lines.append(line)
         if limit is not None and len(self.failures) > limit:
-            lines.append(t("… ve {count} hata daha (hepsi işlem günlüğünde).", count=len(self.failures) - limit))
+            lines.append(tn("… ve {count} hata daha (hepsi işlem günlüğünde).", len(self.failures) - limit,
+                            count=len(self.failures) - limit))
+        if pruned:  # a long repeat outlives the screenshots kept per recording
+            lines.append(t("Kayıt başına en yeni {keep} ekran görüntüsü saklanır; eskileri silindi.",
+                           keep=KEEP_SCREENSHOTS))
         return lines
 
     def summary(self, limit=None):
@@ -116,7 +124,7 @@ def repeat_rounds(rounds, pause, play_round, stopped, wait):
 
 def describe(rounds, pause):
     """A one-line description for the log, such as "20 tur, turlar arası 5 sn"."""
-    text = t("durdurulana kadar") if rounds is None else t("{rounds} tur", rounds=rounds)
+    text = t("durdurulana kadar") if rounds is None else tn("{rounds} tur", rounds, rounds=rounds)
     if pause:
         text += ", " + t("turlar arası {seconds} sn", seconds=format_seconds(pause))
     return text

@@ -14,7 +14,7 @@ import i18n
 import terms
 import theme
 from flow_file import format_seconds, load_recording, overwrite_recording, playback_cases, save_recording
-from i18n import t
+from i18n import t, tn
 from inspector import RecordingInspector
 from library import Library
 from recorder import SPEED_LABELS, SPEEDS, Control, run
@@ -303,7 +303,7 @@ class MainWindow:
 
     def show_repeat(self):
         mode, count, pause = self.repeat["mode"], self.repeat["count"], self.repeat["pause"]
-        text = t("{rounds} tur", rounds=count) if mode == "count" else t(REPEAT_MODES[mode])
+        text = tn("{rounds} tur", count, rounds=count) if mode == "count" else t(REPEAT_MODES[mode])
         if mode != "once" and pause:
             text += " · " + t("{seconds} sn", seconds=format_seconds(pause))
         self.repeat_button.configure(text="↻  " + text)
@@ -642,7 +642,7 @@ class MainWindow:
         if self.inspector:
             self.inspector.set_busy(True)
         self.recorded = None
-        self.log(t("{name} koleksiyonu oynatılıyor: {count} kayıt.", name=name, count=len(plays)))
+        self.log(tn("{name} koleksiyonu oynatılıyor: {count} kayıt.", len(plays), name=name, count=len(plays)))
         self.launch(False, self.repeat_choice(), None, None, {}, None, suite=(name, plays))
 
     def launch(self, recording, repeat, path, address, credentials, cases, suite=None):
@@ -784,9 +784,9 @@ class MainWindow:
                             count("scenario", False)
                         except Exception as exc:
                             failed.append((number, last["step"]))
-                            tally.fail(round_number, where, last["step"], str(exc))
-                            events.put(("case_failed", (caption, last["step"], str(exc),
-                                                        getattr(exc, "screenshot", None))))
+                            screenshot = getattr(exc, "screenshot", None)
+                            tally.fail(round_number, where, last["step"], str(exc), screenshot)
+                            events.put(("case_failed", (caption, last["step"], str(exc), screenshot)))
                             recording_failed = round_failed = True
                             count("scenario", True)
                     count("recording", recording_failed)
@@ -847,7 +847,10 @@ class MainWindow:
             self.inspector.show_message(f"{where} · {message}", error=True)
             self.inspector.show_screenshot(screenshot)
             self.inspector.deiconify()
-        self.log(f"{where}: {message}")
+        line = f"{where}: {message}"
+        if screenshot:
+            line += " " + t("(ekran görüntüsü: {name})", name=screenshot.name)
+        self.log(line)
 
     def on_summary(self, value):
         total, failed, stopped = value
@@ -871,10 +874,10 @@ class MainWindow:
     def on_suite_summary(self, value):
         tally, score = value
         if score.failed:
-            text = t("{name}: {total} kayıttan {passed} tanesi geçti, {failed} tanesi hata verdi.", name=tally.name,
-                     total=score.total, passed=score.passed, failed=score.failed)
+            text = tn("{name}: {total} kayıttan {passed} tanesi geçti, {failed} tanesi hata verdi.", score.total,
+                      name=tally.name, total=score.total, passed=score.passed, failed=score.failed)
         else:
-            text = t("{name}: {passed} kaydın hepsi geçti.", name=tally.name, passed=score.passed)
+            text = tn("{name}: {passed} kaydın hepsi geçti.", score.passed, name=tally.name, passed=score.passed)
         if tally.stopped:
             text += " " + t("Oynatma durduruldu; kalan kayıtlar çalıştırılmadı.")
         self.log("\n".join([text, *tally.failure_lines()]))

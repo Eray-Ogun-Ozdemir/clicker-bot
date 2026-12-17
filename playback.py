@@ -5,11 +5,10 @@ import time
 from playwright.sync_api import Error as PlaywrightError, TimeoutError as PlaywrightTimeout
 
 from credentials import credential_service, credential_store, fill_password, origin_of
-from flow_file import CLICK_COORDINATES, DEFAULT_TIMEOUT, format_seconds
+from flow_file import CLICK_COORDINATES, DEFAULT_TIMEOUT, KEEP_SCREENSHOTS, format_seconds
 from i18n import t
 
 
-KEEP_SCREENSHOTS = 5  # failure screenshots kept per recording
 # How long playback looks only for a step's own selector before it also tries the fallbacks, so a
 # fallback never wins just because the page is still loading the real target.
 FALLBACK_GRACE = 2  # seconds, or 40% of the step timeout when that is shorter

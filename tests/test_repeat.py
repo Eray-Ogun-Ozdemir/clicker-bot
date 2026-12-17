@@ -242,3 +242,21 @@ def test_repeat_plays_in_a_fresh_browser_every_round(site, flow, browser):
     assert tally.completed == 2 and not tally.failures
     assert len(browser) == 2  # one browser per round
     assert len(site.take_hits()) == 2
+
+
+def test_failures_name_their_screenshots(tmp_path):
+    kept = tmp_path / "giris-hata-20261217-101500.png"
+    kept.write_bytes(b"png")
+    tally = Tally("giris.json", 3)
+    tally.fail(1, "", 2, "Hedef bulunamadı", tmp_path / "giris-hata-20261217-101000.png")  # pruned since
+    tally.fail(3, "", 2, "Hedef bulunamadı", kept)
+    assert tally.failure_lines() == [
+        "Tur 1 · 2. adım: Hedef bulunamadı (ekran görüntüsü: giris-hata-20261217-101000.png)",
+        "Tur 3 · 2. adım: Hedef bulunamadı (ekran görüntüsü: giris-hata-20261217-101500.png)",
+        "Kayıt başına en yeni 5 ekran görüntüsü saklanır; eskileri silindi."]
+
+
+def test_a_summary_of_one_round_in_english(english):
+    tally = Tally("giris.json", 1)
+    tally.completed = 1
+    assert tally.headline() == "giris.json: the 1 round passed."

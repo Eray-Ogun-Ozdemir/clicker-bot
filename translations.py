@@ -109,7 +109,11 @@ EN = {
     "geçti": "passed",
     "hata": "failed",
     "koşmadı": "not run",
-    "koşum": "run",
+    "koşum": "runs",
+    "koşum#1": "run",
+    "senaryo#1": "scenario",
+    "kayıt#1": "recording",
+    "tur#1": "round",
     "senaryo": "scenarios",
 
     # Playing a collection
@@ -122,6 +126,13 @@ EN = {
         "{name}: {passed} of {total} recordings passed, {failed} failed.",
     "Oynatma durduruldu; kalan kayıtlar çalıştırılmadı.": "Playback was stopped; the remaining recordings did not run.",
     "kayıt": "recordings",
+    "{name}: {passed} kaydın hepsi geçti.#1": "{name}: the {passed} recording passed.",
+    "{name}: {total} kayıttan {passed} tanesi geçti, {failed} tanesi hata verdi.#1":
+        "{name}: {passed} of {total} recording passed, {failed} failed.",
+    "{name} koleksiyonu oynatılıyor: {count} kayıt.#1": "Playing the collection {name}: {count} recording.",
+    "(ekran görüntüsü: {name})": "(screenshot: {name})",
+    "Kayıt başına en yeni {keep} ekran görüntüsü saklanır; eskileri silindi.":
+        "Only the {keep} newest screenshots of each recording are kept; older ones were deleted.",
 
     # Repeating a playback
     "Tekrar": "Repeat",
@@ -143,14 +154,18 @@ EN = {
     "Tekrar: {how}.": "Repeat: {how}.",
     "Turlar arası bekleme · sıradaki: {next}": "Pause between rounds · next: {next}",
     "{rounds} tur": "{rounds} rounds",
+    "{rounds} tur#1": "{rounds} round",
     "durdurulana kadar": "until stopped",
     "turlar arası {seconds} sn": "{seconds} s between rounds",
     "{name}: {runs} turun hepsi geçti.": "{name}: all {runs} rounds passed.",
+    "{name}: {runs} turun hepsi geçti.#1": "{name}: the {runs} round passed.",
     "{name}: {runs} turda {failed} hata. {passed} tur geçti.":
         "{name}: {failed} of {runs} rounds failed. {passed} passed.",
+    "{name}: {runs} turda {failed} hata. {passed} tur geçti.#1": "{name}: {failed} of {runs} round failed. {passed} passed.",
     "Tekrar elle durduruldu.": "The repeat was stopped by hand.",
     "{step}. adım": "step {step}",
     "… ve {count} hata daha (hepsi işlem günlüğünde).": "… and {count} more failures (all in the activity log).",
+    "… ve {count} hata daha (hepsi işlem günlüğünde).#1": "… and {count} more failure (in the activity log).",
     "SAYI|forever": "NUMBER|forever",
     "SN": "SECONDS",
     "Kaydı bu kadar tur oynat; forever ile Ctrl+C'ye kadar. Hata veren tur tekrarı durdurmaz.":

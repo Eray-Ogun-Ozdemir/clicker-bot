@@ -87,7 +87,7 @@ The **↻** button next to **Oynatma hızı** shows how often a playback repeats
 
 **Turlar arası bekleme (sn)** sets a pause between rounds, in seconds. The button then reads, for example, **↻ 20 tur · 5 sn**.
 
-A failing round never stops the repeat: the failure is noted and the next round starts. At the end, also when you stop by hand, a summary such as "20 turda 3 hata" lists each failed round with its scenario, step and error. Its screenshot shows in the inspector when **Hata olunca ekran görüntüsü kaydet** is on. The choice is saved with the other playback options. This is for catching problems that come and go, not for load testing: rounds run one after another, in one browser at a time.
+A failing round never stops the repeat: the failure is noted and the next round starts. At the end, also when you stop by hand, a summary such as "20 turda 3 hata" lists each failed round with its scenario, step and error. When **Hata olunca ekran görüntüsü kaydet** is on, each line also names its screenshot file. Only the five newest screenshots of a recording are kept, so in a long repeat the summary says when older ones were deleted. The choice is saved with the other playback options. This is for catching problems that come and go, not for load testing: rounds run one after another, in one browser at a time.
 
 ### The last run's score
 

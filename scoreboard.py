@@ -3,7 +3,7 @@ their counts beside it. It follows the run as it goes, scenario by scenario or r
 import tkinter as tk
 
 import theme
-from i18n import t
+from i18n import t, tn
 
 SIZE = 128  # the ring's canvas, in pixels
 WIDTH = 14  # the ring's thickness
@@ -102,5 +102,6 @@ class Scoreboard(tk.Frame):
         done = score.passed + score.failed
         ring.create_text(middle, middle - 9, text=f"{score.passed}/{score.total if score.total else done}",
                          fill=theme.INK, font=theme.font(20, True))
-        ring.create_text(middle, middle + 15, text=t(UNITS[score.unit]) + " " + t("geçti"), fill=theme.MUTED,
+        whole = score.total if score.total else done
+        ring.create_text(middle, middle + 15, text=tn(UNITS[score.unit], whole) + " " + t("geçti"), fill=theme.MUTED,
                          font=theme.font(10))

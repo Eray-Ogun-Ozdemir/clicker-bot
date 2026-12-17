@@ -11,6 +11,7 @@ from i18n import t
 
 CLICK_COORDINATES = ("x", "y", "scrollX", "scrollY")
 DEFAULT_TIMEOUT = 5  # seconds each step may wait for its page and target
+KEEP_SCREENSHOTS = 5  # failure screenshots kept per recording
 MAX_TIMEOUT = 300
 MAX_HOLD = 30  # seconds a hold step may keep the mouse button down
 MAX_FALLBACKS = 5  # fallback selectors a step may keep

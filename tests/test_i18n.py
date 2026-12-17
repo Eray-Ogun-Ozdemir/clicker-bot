@@ -22,7 +22,7 @@ def source_strings():
     found = set()
     for name in SOURCES:
         for node in ast.walk(ast.parse((ROOT / name).read_text(encoding="utf-8"))):
-            if (isinstance(node, ast.Call) and getattr(node.func, "id", None) == "t" and node.args
+            if (isinstance(node, ast.Call) and getattr(node.func, "id", None) in ("t", "tn") and node.args
                     and isinstance(node.args[0], ast.Constant)):
                 found.add(node.args[0].value)
     return (found | set(flow_file.ACTION_LABELS.values()) | set(app.REPEAT_MODES.values())
@@ -71,3 +71,16 @@ def test_english_text(english):
 def test_turkish_text_is_the_source():
     assert t("{count} adım kaydedildi: {file}", count=2, file="a.json") == "2 adım kaydedildi: a.json"
     assert flow_file.step_label({"action": "assert", "kind": "url"}) == "Adres doğrulaması"
+
+
+def test_every_singular_has_its_counted_text():
+    assert [key for key in EN if key.endswith("#1") and key[:-2] not in EN] == []
+
+
+def test_english_uses_the_singular_for_one(english):
+    assert [i18n.tn("{rounds} tur", n, rounds=n) for n in (1, 2)] == ["1 round", "2 rounds"]
+    assert i18n.tn("tur", 1) == "round"
+
+
+def test_turkish_has_one_text_for_every_count():
+    assert [i18n.tn("{rounds} tur", n, rounds=n) for n in (1, 2)] == ["1 tur", "2 tur"]

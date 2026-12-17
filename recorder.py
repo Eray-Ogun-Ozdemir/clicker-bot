@@ -138,7 +138,7 @@ def repeat_playback(file, cases, rounds, pause_seconds, **playback):
                     tally.stopped = True  # Durdur in the browser, or the browser was closed
                     return False
             except Exception as exc:  # a failing round never stops the repeat
-                tally.fail(number, scenario, last["step"], str(exc))
+                tally.fail(number, scenario, last["step"], str(exc), getattr(exc, "screenshot", None))
                 print(f"{caption} · {exc}", file=sys.stderr)
         tally.completed += 1
         return True

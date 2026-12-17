@@ -186,3 +186,26 @@ def test_a_stop_between_two_scenarios_opens_no_browser(window, monkeypatch):
             thread.join(10)
     window.apply_events()
     assert captions == ["giris · Senaryo 1/2"]
+
+
+def test_the_log_names_a_failure_screenshot(window, monkeypatch, tmp_path):
+    shot = tmp_path / "sepet-hata-20261217-101500.png"
+    shot.write_bytes(b"png")
+
+    def run(path, *args, caption="", control=None, on_step=None, **kwargs):
+        on_step(1)
+        control.stop()
+        if caption == "sepet":
+            error = ValueError("Hedef bulunamadı")
+            error.screenshot = shot
+            raise error
+        return True
+    monkeypatch.setattr(app, "run", run)
+    before = set(threading.enumerate())
+    window.play_collection("Giriş testleri")
+    for thread in threading.enumerate():
+        if thread not in before:
+            thread.join(10)
+    window.apply_events()
+    line = "sepet · 1. adım: Hedef bulunamadı (ekran görüntüsü: sepet-hata-20261217-101500.png)"
+    assert line in window.shown[0] and "(ekran görüntüsü: sepet-hata" in window.history.get("1.0", "end")
