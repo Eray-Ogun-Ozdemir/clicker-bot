@@ -70,3 +70,12 @@ def t(text, **values):
     if language() == "en":
         text = EN.get(text, text)
     return text.format(**values) if values else text
+
+
+def tn(text, n, /, **values):
+    """t() for a text that counts something. Turkish keeps a noun singular after a number, so one text
+    serves every count; English uses the "#1" entry when n is one, if there is one. n is positional, so a
+    text may have its own {count}."""
+    if language() == "en" and n == 1 and text + "#1" in EN:
+        return EN[text + "#1"].format(**values)
+    return t(text, **values)

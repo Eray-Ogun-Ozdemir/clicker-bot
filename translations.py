@@ -102,6 +102,74 @@ EN = {
     "Tarayıcı penceresi açılmadan oynatılıyor; durdurmak için {button} düğmesini kullan.":
         "Playing without a browser window; use {button} to stop.",
     "Bilinmeyen oynatma hızı: {speed}": "Unknown playback speed: {speed}",
+
+    # The last run's score
+    "SON KOŞUM": "LAST RUN",
+    "Henüz koşum yok": "No runs yet",
+    "geçti": "passed",
+    "hata": "failed",
+    "koşmadı": "not run",
+    "koşum": "runs",
+    "koşum#1": "run",
+    "senaryo#1": "scenario",
+    "kayıt#1": "recording",
+    "tur#1": "round",
+    "senaryo": "scenarios",
+
+    # Playing a collection
+    "Koleksiyonu oynat": "Play collection",
+    "{name} koleksiyonunda kayıt yok.": "The collection {name} has no recordings.",
+    "{name} koleksiyonu oynatılıyor: {count} kayıt.": "Playing the collection {name}: {count} recordings.",
+    "Kayıt dosyası bulunamadı.": "The recording file was not found.",
+    "{name}: {passed} kaydın hepsi geçti.": "{name}: all {passed} recordings passed.",
+    "{name}: {total} kayıttan {passed} tanesi geçti, {failed} tanesi hata verdi.":
+        "{name}: {passed} of {total} recordings passed, {failed} failed.",
+    "Oynatma durduruldu; kalan kayıtlar çalıştırılmadı.": "Playback was stopped; the remaining recordings did not run.",
+    "kayıt": "recordings",
+    "{name}: {passed} kaydın hepsi geçti.#1": "{name}: the {passed} recording passed.",
+    "{name}: {total} kayıttan {passed} tanesi geçti, {failed} tanesi hata verdi.#1":
+        "{name}: {passed} of {total} recording passed, {failed} failed.",
+    "{name} koleksiyonu oynatılıyor: {count} kayıt.#1": "Playing the collection {name}: {count} recording.",
+    "(ekran görüntüsü: {name})": "(screenshot: {name})",
+    "Kayıt başına en yeni {keep} ekran görüntüsü saklanır; eskileri silindi.":
+        "Only the {keep} newest screenshots of each recording are kept; older ones were deleted.",
+
+    # Repeating a playback
+    "Tekrar": "Repeat",
+    "Bir kez": "Once",
+    "Belirli sayıda": "A number of times",
+    "Durdurana kadar": "Until stopped",
+    "tur": "rounds",
+    "Turlar arası bekleme (sn)": "Pause between rounds (s)",
+    "Tur sayısı": "Number of rounds",
+    "Her turda kayıt, tüm test senaryolarıyla yeni bir tarayıcıda baştan oynatılır. Hata veren tur tekrarı durdurmaz; sonda bir özet gösterilir.":
+        "Each round plays the recording from the start, with every test scenario, in a fresh browser. A failing "
+        "round does not stop the repeat; a summary is shown at the end.",
+    "Tur sayısı 1 ile {limit} arasında bir tam sayı olmalı.":
+        "The number of rounds must be a whole number from 1 to {limit}.",
+    "Turlar arası bekleme 0 ile {limit} sn arasında olmalı.":
+        "The pause between rounds must be from 0 to {limit} s.",
+    "Tur {number}": "Round {number}",
+    "Tur {number}/{total}": "Round {number}/{total}",
+    "Tekrar: {how}.": "Repeat: {how}.",
+    "Turlar arası bekleme · sıradaki: {next}": "Pause between rounds · next: {next}",
+    "{rounds} tur": "{rounds} rounds",
+    "{rounds} tur#1": "{rounds} round",
+    "durdurulana kadar": "until stopped",
+    "turlar arası {seconds} sn": "{seconds} s between rounds",
+    "{name}: {runs} turun hepsi geçti.": "{name}: all {runs} rounds passed.",
+    "{name}: {runs} turun hepsi geçti.#1": "{name}: the {runs} round passed.",
+    "{name}: {runs} turda {failed} hata. {passed} tur geçti.":
+        "{name}: {failed} of {runs} rounds failed. {passed} passed.",
+    "{name}: {runs} turda {failed} hata. {passed} tur geçti.#1": "{name}: {failed} of {runs} round failed. {passed} passed.",
+    "Tekrar elle durduruldu.": "The repeat was stopped by hand.",
+    "{step}. adım": "step {step}",
+    "… ve {count} hata daha (hepsi işlem günlüğünde).": "… and {count} more failures (all in the activity log).",
+    "… ve {count} hata daha (hepsi işlem günlüğünde).#1": "… and {count} more failure (in the activity log).",
+    "SAYI|forever": "NUMBER|forever",
+    "SN": "SECONDS",
+    "Kaydı bu kadar tur oynat; forever ile Ctrl+C'ye kadar. Hata veren tur tekrarı durdurmaz.":
+        "Play the recording this many rounds; forever plays until Ctrl+C. A failing round does not stop the repeat.",
     "Adımlar arasındaki bekleme: normal (1–2 sn), fast (0,2–0,5 sn), instant (yok)":
         "Pause between steps: normal (1–2 s), fast (0.2–0.5 s), instant (none)",
     "Tarayıcı penceresi açmadan oynat": "Play without opening a browser window",

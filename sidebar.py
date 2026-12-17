@@ -56,10 +56,11 @@ def ask_collection_name(parent, library, title=None, current=None):
 
 
 class CollectionsPanel(tk.Frame):
-    def __init__(self, parent, library, open_path, busy=lambda: False):
+    def __init__(self, parent, library, open_path, busy=lambda: False, play_collection=None):
         super().__init__(parent, bg=theme.SIDEBAR)
         self.library = library
         self.open_path = open_path  # open_path(path, autoplay)
+        self.play_collection = play_collection  # play_collection(name)
         self.busy = busy
         self.items = {}  # tree item id -> (collection name, recording path or None)
         header = tk.Frame(self, bg=theme.SIDEBAR)
@@ -71,6 +72,9 @@ class CollectionsPanel(tk.Frame):
         holder.pack(side="right")
         self.tree = ttk.Treeview(self, show="tree", selectmode="browse", style="Sidebar.Treeview", height=7)
         self.tree.pack(fill="x", padx=(7, 7))
+        # Shown while a collection, or one of its recordings, is selected.
+        self.play_holder, self.play_button = theme.button(self, "", self.play_selected, "Outline", "Small.")
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self.show_play_button(), add="+")
         self.empty = tk.Label(self, text=t("Henüz koleksiyon yok.\n+ ile bir tane oluştur."), bg=theme.SIDEBAR,
                               fg=theme.HINT, font=theme.font(11), justify="left")
         self.menu = tk.Menu(self, tearoff=False)
@@ -108,6 +112,21 @@ class CollectionsPanel(tk.Frame):
             self.empty.pack_forget()
         else:
             self.empty.pack(anchor="w", padx=14, pady=(4, 0))
+        self.show_play_button()
+
+    def show_play_button(self):
+        name = self.selected_collection()
+        if name is None or self.play_collection is None:
+            self.play_holder.pack_forget()
+            return
+        self.play_button.configure(text="▶  " + t("Koleksiyonu oynat"))
+        self.play_button.state(["disabled"] if self.busy() else ["!disabled"])
+        self.play_holder.pack(fill="x", padx=14, pady=(8, 0))
+
+    def play_selected(self):
+        name = self.selected_collection()
+        if name and not self.busy():
+            self.play_collection(name)
 
     def selected_collection(self):
         """The collection that is selected, or holds the selected recording; None when nothing is."""
@@ -143,6 +162,7 @@ class CollectionsPanel(tk.Frame):
                 self.tree.selection_set(item)
                 self.tree.focus(item)
                 self.tree.see(item)
+        self.show_play_button()  # <<TreeviewSelect>> arrives later, from the event loop
 
     def add_recordings(self, name):
         files = filedialog.askopenfilenames(parent=self, title=t("{name} koleksiyonuna kayıt ekle", name=name),
@@ -181,6 +201,10 @@ class CollectionsPanel(tk.Frame):
                 self.menu.add_separator()
                 self.menu.add_command(label=t("Koleksiyondan çıkar"), command=lambda: self.library.remove(name, path))
             else:
+                if self.play_collection:
+                    self.menu.add_command(label=t("Koleksiyonu oynat"), command=lambda: self.play_collection(name),
+                                          state=idle)
+                    self.menu.add_separator()
                 self.menu.add_command(label=t("Kayıt ekle…"), command=lambda: self.add_recordings(name))
                 self.menu.add_command(label=t("Yeniden adlandır…"), command=lambda: self.rename(name))
                 self.menu.add_separator()

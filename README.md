@@ -20,32 +20,16 @@
 
 Clicker Bot saves every flow as a local JSON file with a starting URL, a viewport and an ordered list of steps. You can record a flow in Chrome, or build one by hand. Then you can add waits and checks, run it against several sets of test data and group your flows by project.
 
-**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Tests](#tests) · [Language, appearance and mascot](#language-appearance-and-mascot) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
+**Contents:** [Features](#features) · [Quick start](#quick-start) · [Record a flow](#record-a-flow) · [Edit and build flows](#edit-and-build-flows) · [Step types](#step-types) · [Waits, checks and failures](#waits-checks-and-failures) · [Test data](#test-data) · [Collections](#collections) · [Your data and privacy](#your-data-and-privacy) · [Command line](#command-line) · [Tests](#tests) · [Language and appearance](#language-and-appearance) · [Project files](#project-files) · [Roadmap](#roadmap) · [License and terms](#license-and-terms)
 
 ## Features
 
-<table>
-  <tr>
-    <td><img src="assets/mascot/recording.png" alt="Llama holding a camera" width="72"></td>
-    <td><b>Record in Chrome.</b> Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go, across new tabs and popups. A red frame and an in-browser bar let you finish or cancel.</td>
-  </tr>
-  <tr>
-    <td><img src="assets/mascot/tap.png" alt="Llama tapping its foot" width="72"></td>
-    <td><b>Edit or build by hand.</b> Inspect, reorder and edit steps, or start from an empty flow and add any of 16 kinds of steps from a menu.</td>
-  </tr>
-  <tr>
-    <td><img src="assets/mascot/playing.png" alt="Llama holding a tablet" width="72"></td>
-    <td><b>Replay with checks.</b> Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional. Play faster, or without a browser window.</td>
-  </tr>
-  <tr>
-    <td><img src="assets/mascot/hourglass.png" alt="Llama holding an hourglass" width="72"></td>
-    <td><b>One flow, many scenarios.</b> Write <code>{{variables}}</code> in steps, fill a test data table and play every scenario in turn with a pass/fail summary.</td>
-  </tr>
-  <tr>
-    <td><img src="assets/mascot/idle.png" alt="Llama holding a cup of tea" width="72"></td>
-    <td><b>Stay organised.</b> Group flows into collections in the sidebar and open them by name. Passwords stay in the system keychain, never in the file.</td>
-  </tr>
-</table>
+- **Record in Chrome.** Clicks, typing, dropdowns, Enter, holds and drag and drop are captured as you go, across new tabs and popups. A red frame and an in-browser bar let you finish or cancel.
+- **Edit or build by hand.** Inspect, reorder and edit steps, or start from an empty flow and add any of 16 kinds of steps from a menu.
+- **Replay with checks.** Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional. Play faster, without a browser window, or again and again in rounds.
+- **One flow, many scenarios.** Write <code>{{variables}}</code> in steps, fill a test data table and play every scenario in turn with a pass/fail summary.
+- **See the score.** A ring in the main window shows how the last run went: how many plays passed, failed or did not run.
+- **Stay organised.** Group flows into collections in the sidebar, open them by name and play a whole collection at once. Passwords stay in the system keychain, never in the file.
 
 ## Quick start
 
@@ -73,7 +57,7 @@ py -3 -m venv .venv
 
 The first time Clicker Bot opens, it shows the [terms of use](TERMS.md) and asks you to accept them; it can't be used until you do. It asks again whenever the terms change. **Kullanım koşulları** in the bottom bar shows them again at any time.
 
-To build a standalone executable, run `packaging\build-windows.cmd`. It packages Chromium and the mascot images into `dist\ClickerBot.exe`. The Windows build has not been re-verified since recent changes; see [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13).
+To build a standalone executable, run `packaging\build-windows.cmd`. It packages Chromium and the logo into `dist\ClickerBot.exe`. The Windows build has not been re-verified since recent changes; see [#13](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/13).
 
 ## Record a flow
 
@@ -92,6 +76,22 @@ To build a standalone executable, run `packaging\build-windows.cmd`. It packages
 Above the buttons, **Oynatma hızı** (Playback speed) sets the pause between steps: **Normal** (1 to 2 seconds, like a person), **Hızlı** (Fast, 0.2 to 0.5 seconds) or **Beklemesiz** (No waits). Waits, checks and fixed waits in the flow still apply at every speed, so a faster flow only drops the pauses the bot adds. Some sites react badly to very fast input; if a flow passes at Normal and fails at a faster speed, add a wait step where it fails.
 
 **Tarayıcıyı göstermeden oynat** (Play without showing the browser) plays in a browser with no window, which is quicker and leaves the screen free. There is no in-browser bar then, so stop with **Oynatmayı durdur** in the app. Recording always shows the browser. Both choices are saved and apply to every playback, including from the inspector.
+
+### Playing a flow again and again
+
+The **↻** button next to **Oynatma hızı** shows how often a playback repeats; click it to change that in a small window. A round plays every test scenario once, each in a fresh browser.
+
+- **Bir kez** (Once) is the default and plays as before.
+- **Belirli sayıda** (A number of times) plays the number of rounds you enter.
+- **Durdurana kadar** (Until stopped) plays until you press **Oynatmayı durdur**.
+
+**Turlar arası bekleme (sn)** sets a pause between rounds, in seconds. The button then reads, for example, **↻ 20 tur · 5 sn**.
+
+A failing round never stops the repeat: the failure is noted and the next round starts. At the end, also when you stop by hand, a summary such as "20 turda 3 hata" lists each failed round with its scenario, step and error. When **Hata olunca ekran görüntüsü kaydet** is on, each line also names its screenshot file. Only the five newest screenshots of a recording are kept, so in a long repeat the summary says when older ones were deleted. The choice is saved with the other playback options. This is for catching problems that come and go, not for load testing: rounds run one after another, in one browser at a time.
+
+### The last run's score
+
+The ring in the top right of the main window shows how the last playback went. Green counts the plays that passed, red the ones that failed and grey the ones that did not run, because the playback was stopped before them. Beside it are the same three numbers. A single playback counts as one play, a playback with test data counts its scenarios, a collection counts its flows, and a repeat counts its rounds: a round with any failing scenario is one failed round. The ring fills in as the playback goes and starts again with the next one.
 
 ### New tabs and popups
 
@@ -191,7 +191,8 @@ Group flows by project under **KOLEKSİYONLAR** in the sidebar.
 - **Add automatically:** while a collection, or a flow in it, is selected in the sidebar, new recordings and hand-built flows join it.
 - **Add or remove by hand:** use **Koleksiyon** in the inspector header for the flow that is open. That menu can also create a collection.
 - **Open:** double-click a flow in the sidebar.
-- **More actions:** right-click (or Control-click) a flow to open it, play it or remove it from the collection. Right-click a collection to add existing flows, rename it or delete it.
+- **Play a whole collection:** select it, or a flow in it, and click **▶ Koleksiyonu oynat** under the tree, or right-click the collection. Its flows play in order, each with all of its test data scenarios. A failing flow, or one whose file is missing, does not stop the others. The score ring counts flows, and a summary lists each failure with its flow, scenario and step. **Tekrar** applies too: then a round plays the whole collection.
+- **More actions:** right-click (or Control-click) a flow to open it, play it or remove it from the collection. Right-click a collection to play it, add existing flows, rename it or delete it.
 - **Missing files:** a flow whose file was moved or deleted is marked with ⚠, and opening it offers to remove it.
 
 A collection only remembers where its flows are. Removing a flow or deleting a collection never deletes a file.
@@ -219,9 +220,11 @@ python recorder.py play session.json
 
 ```sh
 python recorder.py play --speed instant --headless session.json
+python recorder.py play --repeat 20 --repeat-pause 5 session.json
+python recorder.py play --repeat forever session.json
 ```
 
-`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
+`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. `--repeat` plays a number of rounds, or `forever` until Ctrl+C, with `--repeat-pause` seconds between them. A failing round does not stop the repeat; the summary is printed at the end, and the command exits with code 1 if any round failed. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
 ## Tests
 
@@ -232,7 +235,7 @@ The `tests/` folder holds a pytest suite. Browser tests record and replay flows 
 - **Bitir**, **İptal** and **Durdur**;
 - clicks under the control bar;
 - selectors and fallbacks, including after a layout change;
-- playback speed, playing without a window and the command line options;
+- playback speed, playing without a window, repeating in rounds and the command line options;
 - the main window: its sections, saved playback options, palette changes and reports from a run;
 - failures and test data.
 
@@ -248,19 +251,11 @@ python -m pytest
 
 GitHub Actions runs the suite on Linux, macOS and Windows for every pull request into `main`.
 
-## Language, appearance and mascot
+## Language and appearance
 
 The interface is in Turkish or English. Choose **TR** or **EN** under **Dil** (Language) in the top bar; the choice is saved in `settings.json` and applies after a restart, which the app offers to do at once. Until you choose, Clicker Bot uses English when the system language is English and Turkish otherwise. The in-browser bar, error messages, the terms window and the command line follow the same choice. For testing, `CLICKER_BOT_LANGUAGE=tr` or `CLICKER_BOT_LANGUAGE=en` overrides it. This README names buttons by their Turkish labels.
 
 Clicker Bot follows the system appearance: macOS **Açık**, **Koyu** and **Otomatik**, or the Windows app mode. If the system changes while the app is open, every window switches within a couple of seconds and keeps what you typed and any recording or playback in progress. **Görünüm** in the top bar chooses **Sistem**, **Açık** or **Koyu**; the choice is saved in `settings.json`. For testing, `CLICKER_BOT_THEME=light` or `CLICKER_BOT_THEME=dark` overrides both. Colours, fonts and button styles live in `theme.py`.
-
-The llama has a pose for each state:
-
-| <img src="assets/mascot/idle.png" width="64" alt=""> | <img src="assets/mascot/recording.png" width="64" alt=""> | <img src="assets/mascot/playing.png" width="64" alt=""> | <img src="assets/mascot/playing_tv.png" width="64" alt=""> | <img src="assets/mascot/fail.png" width="64" alt=""> | <img src="assets/mascot/sleep.png" width="64" alt=""> |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| Idle, with tea | Recording | Playing | Playing for over 10 s | Error | Asleep |
-
-While idle, the llama holds its tea for one minute, then its hourglass and impatient poses for ten seconds each. After three minutes without interaction it falls asleep, and focus, mouse or keyboard wakes it. In the dark palette, the sleep and impatient poses use lighter "zzz" letters and motion lines.
 
 ## Project files
 
@@ -270,6 +265,7 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `recorder.py` | Records and plays a flow in the browser, and the command line |
 | `flow_file.py` | The recording file: step kinds, validation, saving and test data variables |
 | `playback.py` | Plays one step: finds its tab and target, acts and checks the result |
+| `repeat.py` | Plays a flow in rounds and sums up the failed rounds; used by the app and the command line |
 | `credentials.py`, `mac_credentials.py` | Stored passwords in the macOS Keychain or Windows Credential Manager |
 | `inspector.py` | The inspector window, the step and test data dialogs |
 | `sidebar.py`, `library.py` | The collections tree and its `collections.json` storage |
@@ -277,7 +273,7 @@ While idle, the llama holds its tea for one minute, then its hourglass and impat
 | `web/overlay.js` | The red frame and the in-browser control bar |
 | `theme.py` | Light and dark palettes, fonts and button styles |
 | `i18n.py`, `translations.py` | The interface language and the English text for every Turkish string |
-| `mascot.py`, `assets/mascot/` | The llama and its poses |
+| `scoreboard.py` | The last run's score ring in the main window |
 | `assets/logo.png` | The app and README logo |
 | `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |
 | `packaging/Clicker Bot.app` | macOS launcher for the project's virtual environment |
@@ -295,4 +291,4 @@ Clicker Bot is free and open source under the [MIT License](LICENSE). It is prov
 
 Using it means accepting the [terms of use](TERMS.md), in Turkish and English. You are responsible for how you use Clicker Bot: use it only on sites you own, have permission to test or that are offered for testing, follow each site's rules, and take care of any personal data in your flows, test data and screenshots.
 
-The logo and llama poses were made with Google Emoji Kitchen, based on [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache-2.0). Clicker Bot also uses [Playwright](https://github.com/microsoft/playwright-python) (Apache-2.0), Chromium or Google Chrome, and [keyring](https://github.com/jaraco/keyring) (MIT) on Windows.
+The logo was made with Google Emoji Kitchen, based on [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache-2.0). Clicker Bot also uses [Playwright](https://github.com/microsoft/playwright-python) (Apache-2.0), Chromium or Google Chrome, and [keyring](https://github.com/jaraco/keyring) (MIT) on Windows.

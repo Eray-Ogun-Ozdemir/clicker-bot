@@ -3,9 +3,9 @@
 The recording file format is in flow_file.py, stored passwords in credentials.py and how one step
 is played in playback.py."""
 import argparse
-import sys
 import json
 import random
+import sys
 import threading
 import time
 import uuid
@@ -19,6 +19,7 @@ from flow_file import (POINTER_ACTIONS, load_recording, playback_cases, save_rec
                        step_timeout)
 from i18n import t
 from playback import Tabs, failure_screenshot, play
+from repeat import Tally, describe, parse_pause, parse_rounds, repeat_rounds, round_caption
 
 
 # Scripts injected into every page of the browser: the control bar, and the recorder.
@@ -77,6 +78,10 @@ def main():
                               help=t("Adımlar arasındaki bekleme: normal (1–2 sn), fast (0,2–0,5 sn), instant (yok)"))
     play_command.add_argument("--headless", action="store_true",
                               help=t("Tarayıcı penceresi açmadan oynat"))
+    play_command.add_argument("--repeat", default="1", metavar=t("SAYI|forever"),
+                              help=t("Kaydı bu kadar tur oynat; forever ile Ctrl+C'ye kadar. Hata veren tur tekrarı durdurmaz."))
+    play_command.add_argument("--repeat-pause", default="0", metavar=t("SN"),
+                              help=t("Turlar arası bekleme (sn)"))
     args = parser.parse_args()
     import terms  # loads tkinter through theme, so only the command line pays for it here
     if not terms.accepted():
@@ -90,19 +95,60 @@ def main():
         if args.mode == "record":
             run(args.file, args.url, console=True)
             return
+        rounds, pause_seconds = parse_rounds(args.repeat), parse_pause(args.repeat_pause)
         cases = playback_cases(load_recording(args.file))
-        for number, data in cases:
-            caption = t("Senaryo {number}/{total}", number=number, total=len(cases)) if number else ""
-            if caption:
-                print(f"— {caption}")
-            try:
-                if not run(args.file, data=data, console=True, caption=caption, speed=args.speed,
-                           headless=args.headless):
-                    break
-            except ValueError as exc:
-                raise ValueError(f"{caption} · {exc}" if caption else str(exc)) from exc
+        if rounds == 1:
+            for number, data in cases:
+                caption = t("Senaryo {number}/{total}", number=number, total=len(cases)) if number else ""
+                if caption:
+                    print(f"— {caption}")
+                try:
+                    if not run(args.file, data=data, console=True, caption=caption, speed=args.speed,
+                               headless=args.headless):
+                        break
+                except ValueError as exc:
+                    raise ValueError(f"{caption} · {exc}" if caption else str(exc)) from exc
+            return
+        tally = repeat_playback(args.file, cases, rounds, pause_seconds, speed=args.speed, headless=args.headless)
+        if tally.failures:
+            sys.exit(1)
     except ValueError as exc:
         parser.error(str(exc))
+
+
+def repeat_playback(file, cases, rounds, pause_seconds, **playback):
+    """Play every scenario in rounds from the command line; a failure never stops the repeat, Ctrl+C
+    does. Prints the summary and returns the Tally."""
+    tally = Tally(file.name, rounds)
+    print(t("Tekrar: {how}.", how=describe(rounds, pause_seconds)))
+    last = {"step": None}
+
+    def on_step(index):
+        last["step"] = index or last["step"]
+
+    def play_round(number):
+        for scenario_number, data in cases:
+            scenario = (t("Senaryo {number}/{total}", number=scenario_number, total=len(cases))
+                        if scenario_number else "")
+            caption = " · ".join(part for part in (round_caption(number, rounds), scenario) if part)
+            print(f"— {caption}")
+            last["step"] = None
+            try:
+                if not run(file, data=data, console=True, caption=caption, on_step=on_step, **playback):
+                    tally.stopped = True  # Durdur in the browser, or the browser was closed
+                    return False
+            except Exception as exc:  # a failing round never stops the repeat
+                tally.fail(number, scenario, last["step"], str(exc), getattr(exc, "screenshot", None))
+                print(f"{caption} · {exc}", file=sys.stderr)
+        tally.completed += 1
+        return True
+
+    try:
+        repeat_rounds(rounds, pause_seconds, play_round, lambda: False, time.sleep)
+    except KeyboardInterrupt:
+        tally.stopped = True
+    print(tally.summary())
+    return tally
 
 
 def overlay_text():
