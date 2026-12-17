@@ -22,4 +22,5 @@ Items 1 to 8 are done. The open work is tracked in issues:
 - [#16](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/16): record hover, scroll and other keys, which can already be added by hand.
 - [#38](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/38): run collections on a schedule and report the results.
 - [#39](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/39): import Java (Selenium) test scenarios as flows.
+- [#58](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/58): a clearer activity log, with one block per playback, result lines and stop reasons.
 - [#54](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/54): test native mobile apps as a separate module, Android first.
