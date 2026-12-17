@@ -89,6 +89,23 @@ The **↻** button next to **Oynatma hızı** shows how often a playback repeats
 
 A failing round never stops the repeat: the failure is noted and the next round starts. At the end, also when you stop by hand, a summary such as "20 turda 3 hata" lists each failed round with its scenario, step and error. When **Hata olunca ekran görüntüsü kaydet** is on, each line also names its screenshot file. Only the five newest screenshots of a recording are kept, so in a long repeat the summary says when older ones were deleted. The choice is saved with the other playback options. This is for catching problems that come and go, not for load testing: rounds run one after another, in one browser at a time.
 
+### The activity log
+
+**İşlem günlüğü** (Activity log) in the sidebar keeps one block for each playback:
+
+- **Heading:** the time, what is played and the settings in use (speed, browser window, repeat).
+- **Round lines:** a line for every round of a repeat, and one for the pause before the next.
+- **Result lines:** each recording or scenario gets its own line, which shows its result once it is done:
+  - **✓** passed, with its number of steps and its duration
+  - **✗** failed at a given step
+  - **■** stopped at a step. The line says how it was stopped: **Oynatmayı durdur**, **Durdur** in the browser bar, or the browser window closing.
+  - **–** did not run
+- **Steps:** indented under their result line.
+- **Failures:** shown in red, with the expected and actual results. Click a screenshot's name to open it.
+- **Summary:** a line at the end, with the total time.
+
+Right-click the log to copy it, show or hide the step lines, save it as a text file or clear it. The step setting is kept for the next time.
+
 ### The last run's score
 
 The ring in the top right of the main window shows how the last playback went. Green counts the plays that passed, red the ones that failed and grey the ones that did not run, because the playback was stopped before them. Beside it are the same three numbers. A single playback counts as one play, a playback with test data counts its scenarios, a collection counts its flows, and a repeat counts its rounds: a round with any failing scenario is one failed round. The ring fills in as the playback goes and starts again with the next one.
@@ -224,7 +241,7 @@ python recorder.py play --repeat 20 --repeat-pause 5 session.json
 python recorder.py play --repeat forever session.json
 ```
 
-`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. `--repeat` plays a number of rounds, or `forever` until Ctrl+C, with `--repeat-pause` seconds between them. A failing round does not stop the repeat; the summary is printed at the end, and the command exits with code 1 if any round failed. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
+`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. `--repeat` plays a number of rounds, or `forever` until Ctrl+C, with `--repeat-pause` seconds between them. A failing round does not stop the repeat; the summary is printed at the end, and the command exits with code 1 if any round failed. The output has the same structure as the app's activity log, as plain text. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
 ## Tests
 
@@ -274,6 +291,7 @@ Clicker Bot follows the system appearance: macOS **Açık**, **Koyu** and **Otom
 | `theme.py` | Light and dark palettes, fonts and button styles |
 | `i18n.py`, `translations.py` | The interface language and the English text for every Turkish string |
 | `scoreboard.py` | The last run's score ring in the main window |
+| `journal.py`, `logview.py` | The activity log's structure, as plain text and in the main window |
 | `assets/logo.png` | The app and README logo |
 | `terms.py`, `TERMS.md` | The terms of use and the record of their acceptance |
 | `packaging/Clicker Bot.app` | macOS launcher for the project's virtual environment |

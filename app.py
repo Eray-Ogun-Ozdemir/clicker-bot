@@ -5,6 +5,7 @@ import os
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
@@ -16,7 +17,9 @@ import theme
 from flow_file import format_seconds, load_recording, overwrite_recording, playback_cases, save_recording
 from i18n import t, tn
 from inspector import RecordingInspector
+from journal import QueueJournal, heading_time
 from library import Library
+from logview import JournalView
 from recorder import SPEED_LABELS, SPEEDS, Control, run
 from scoreboard import Score, Scoreboard
 from repeat import SHOWN_FAILURES, Tally, describe, parse_pause, parse_rounds, repeat_rounds, round_caption
@@ -48,6 +51,16 @@ def save_option(key, value):
         theme.save_setting(key, value)
     except OSError:
         pass  # cannot write the settings file: keep the choice for this session
+
+
+def outcome(tally):
+    """A summary's mark: False when something failed, None when stopped before the end, else True."""
+    return False if tally.failures else None if tally.stopped else True
+
+
+def first_lines(lines):
+    """Each summary line's first line: the full details are already under their recording in the log."""
+    return [line.splitlines()[0] if line else line for line in lines]
 
 
 class RepeatDialog(simpledialog.Dialog):
@@ -360,11 +373,9 @@ class MainWindow:
         journal.pack(fill="both", expand=True, padx=7, pady=16)
         tk.Label(journal, text="∿    " + t("İşlem günlüğü"), bg=theme.MUTED_SURFACE, fg=theme.INK,
                  anchor="w", padx=14, pady=8).pack(fill="x")
-        self.history = tk.Text(journal, height=3, width=1, bg=theme.BG, fg=theme.INK, wrap="word",
-                               relief="flat", highlightthickness=0, padx=12, pady=8, state="disabled")
+        self.journal = JournalView(journal)
+        self.history = self.journal.text
         self.history.pack(fill="both", expand=True)
-        self.empty = tk.Label(self.history, text=t("Henüz bir işlem yok."), bg=theme.BG, fg=theme.MUTED)
-        self.empty.place(relx=.5, rely=.5, anchor="center")
 
     def build_footer(self):
         ttk.Frame(self.panel).pack(fill="both", expand=True)
@@ -383,11 +394,7 @@ class MainWindow:
     # ---- small view updates ----
 
     def log(self, message):
-        self.empty.place_forget()
-        self.history.configure(state="normal")
-        self.history.insert("end", message + "\n")
-        self.history.see("end")
-        self.history.configure(state="disabled")
+        self.journal.info(message)
 
     def paint_status(self, *_):
         ready = self.status.get() == self.ready
@@ -505,7 +512,7 @@ class MainWindow:
         if self.busy and not self.user_stop.is_set():
             self.user_stop.set()
             if self.control:
-                self.control.stop()
+                self.control.stop(reason="app")
             self.buttons[0].state(["disabled"])
             self.log(t("Durduruluyor…"))
 
@@ -642,11 +649,10 @@ class MainWindow:
         if self.inspector:
             self.inspector.set_busy(True)
         self.recorded = None
-        self.log(tn("{name} koleksiyonu oynatılıyor: {count} kayıt.", len(plays), name=name, count=len(plays)))
         self.launch(False, self.repeat_choice(), None, None, {}, None, suite=(name, plays))
 
     def launch(self, recording, repeat, path, address, credentials, cases, suite=None):
-        """Mark the window busy and start the worker thread."""
+        """Mark the window busy, open the playback's block in the log and start the worker thread."""
         self.busy = True
         self.suite = suite is not None
         self.collections_panel.show_play_button()
@@ -656,13 +662,17 @@ class MainWindow:
         for button in self.buttons[1:]:
             button.state(["disabled"])
         self.status.set(t("Kaydediliyor") if recording else t("Oynatılıyor"))
-        self.log(t("Tarayıcı açılıyor…"))
         playback = {"speed": self.speed.get(), "headless": self.headless.get()}
-        if not recording and playback["headless"]:
-            self.log(t("Tarayıcı penceresi açılmadan oynatılıyor; durdurmak için {button} düğmesini kullan.",
-                       button=t("Oynatmayı durdur")))
-        if repeat[0] != 1:
-            self.log(t("Tekrar: {how}.", how=describe(*repeat)))
+        if recording:
+            self.journal.playback(t("Kayıt · {address}", address=address), [path.name], heading_time())
+        else:
+            details = [t("Hız: {speed}", speed=t(SPEED_LABELS[playback["speed"]])),
+                       t("tarayıcı penceresi açılmadan") if playback["headless"] else t("tarayıcı penceresinde")]
+            if repeat[0] != 1:
+                details.append(t("Tekrar: {how}", how=describe(*repeat)))
+            title = (tn("{name} koleksiyonu · {count} kayıt", len(suite[1]), name=suite[0], count=len(suite[1]))
+                     if suite else path.name)
+            self.journal.playback(title, details, heading_time())
         args = (path, address, credentials, cases, {} if recording else playback, repeat, suite)
         threading.Thread(target=self.work, args=args, daemon=True).start()
 
@@ -671,8 +681,10 @@ class MainWindow:
         report through self.events. suite (name, [(path, cases or the error that kept it from loading)])
         plays a collection's recordings in turn instead of path."""
         events = self.events
+        journal = QueueJournal(events.put)
         last = {"step": None}
         rounds, pause = repeat
+        started = time.monotonic()
 
         def report(message):
             events.put(("status", message))
@@ -683,6 +695,9 @@ class MainWindow:
 
         def show_score(score):
             events.put(("score", copy.copy(score)))  # a snapshot: the worker keeps counting
+
+        def stop_reason():
+            return self.control.reason or ("app" if self.user_stop.is_set() else None)
         try:
             if address is not None:  # a recording
                 run(path, address, report, data=cases[0][1], credentials=credentials, control=self.control,
@@ -692,12 +707,20 @@ class MainWindow:
                 # A single playback without test data: a failure is an error dialog.
                 score = Score(path.name, "run", 1)
                 show_score(score)
+                journal.item(path.stem)
+                begun = time.monotonic()
                 try:
                     if run(path, data=cases[0][1], status=report, control=self.control, on_step=on_step,
-                           **playback):
+                           journal=journal, **playback):
                         score.passed = 1
-                except Exception:
+                        journal.result("passed", steps=last["step"] or 0, seconds=time.monotonic() - begun)
+                    else:
+                        journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun,
+                                       reason=stop_reason())
+                except Exception as exc:
                     score.failed = 1
+                    journal.result("failed", step=last["step"], seconds=time.monotonic() - begun)
+                    journal.failure(str(exc), getattr(exc, "screenshot", None))
                     raise
                 finally:
                     show_score(score)
@@ -725,9 +748,28 @@ class MainWindow:
                     parts.append(f"{plays[position][0].stem} ({position + 1}/{len(plays)})")
                 return " · ".join(parts)
 
+            def item_caption(recording, recording_cases, number):
+                """A result line's caption: the recording in a collection, and the scenario when there is one."""
+                scenario = (t("Senaryo {number}/{total}", number=number, total=len(recording_cases))
+                            if number else "")
+                return " · ".join(part for part in (recording.stem if suite else "", scenario) if part) \
+                    or recording.stem
+
+            def still_to_run(position, case_index):
+                """Captions of what this round has not reached, from the given recording and scenario on."""
+                captions = []
+                for later, (recording, recording_cases) in enumerate(plays[position:]):
+                    if isinstance(recording_cases, Exception):
+                        captions.append(recording.stem)
+                        continue
+                    for number, _ in recording_cases[case_index if later == 0 else 0:]:
+                        captions.append(item_caption(recording, recording_cases, number))
+                return captions
+
             def wait(seconds):
-                events.put(("progress", t("Turlar arası bekleme · sıradaki: {next}",
-                                          next=round_caption(next_round[0], rounds))))
+                coming = round_caption(next_round[0], rounds)
+                events.put(("progress", t("Turlar arası bekleme · sıradaki: {next}", next=coming)))
+                journal.pause(seconds, coming)
                 self.user_stop.wait(seconds)
 
             next_round = [1]
@@ -736,56 +778,70 @@ class MainWindow:
                 nonlocal halted
                 next_round[0] = round_number + 1
                 round_failed = recording_failed = False
+                if rounds != 1:
+                    journal.round(round_caption(round_number, rounds))
 
-                def stop_here():
-                    """Halted partway: what already failed still counts, as the summary counts it."""
+                def stop_here(position, case_index):
+                    """Halted partway: what already failed still counts, as the summary counts it, and the
+                    rest of the round is listed as not run."""
                     if recording_failed:
                         count("recording", True)
                     if round_failed:
                         count("round", True)
+                    if suite or len(cases) > 1:
+                        journal.not_run(still_to_run(position, case_index))
                     return False
 
                 for position, (recording, recording_cases) in enumerate(plays):
                     recording_failed = False  # the one before is already counted
                     if self.user_stop.is_set():
-                        return stop_here()
+                        return stop_here(position, 0)
                     progress = where_now(round_number, position)
                     if progress:
                         events.put(("progress", t("Oynatılıyor") + " · " + progress))
                     title = recording.stem if suite else ""
                     if isinstance(recording_cases, Exception):  # it could not be loaded: a failed recording
                         tally.fail(round_number, title, None, str(recording_cases))
+                        journal.item(title)
+                        journal.result("failed")
+                        journal.failure(str(recording_cases))
                         events.put(("case_failed", (title, None, str(recording_cases), None)))
                         round_failed = True
                         count("recording", True)
                         continue
-                    for number, case in recording_cases:
+                    for case_index, (number, case) in enumerate(recording_cases):
                         if self.user_stop.is_set():
-                            return stop_here()
+                            return stop_here(position, case_index)
                         if not fresh[0]:
                             self.control = Control()  # each run's closing browser stops its own control
                             # stop() may have signalled the old control just before; it sets user_stop
                             # first, so a stop from now on reaches the new control.
                             if self.user_stop.is_set():
-                                return stop_here()
+                                return stop_here(position, case_index)
                         fresh[0] = False
                         scenario = (t("Senaryo {number}/{total}", number=number, total=len(recording_cases))
                                     if number else "")
                         where = " · ".join(part for part in (title, scenario) if part)
                         caption = " · ".join(part for part in (
                             round_caption(round_number, rounds) if rounds != 1 else "", where) if part)
-                        report(f"— {caption}")
+                        journal.item(item_caption(recording, recording_cases, number))
                         last["step"] = None
+                        begun = time.monotonic()
                         try:
                             if not run(recording, data=case, status=report, control=self.control,
-                                       on_step=on_step, caption=caption, **playback):
+                                       on_step=on_step, caption=caption, journal=journal, **playback):
                                 halted = True  # Durdur, or the browser tab was closed
-                                return stop_here()
+                                journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun,
+                                               reason=stop_reason())
+                                return stop_here(position, case_index + 1)
+                            journal.result("passed", steps=last["step"] or 0, seconds=time.monotonic() - begun)
                             count("scenario", False)
                         except Exception as exc:
                             failed.append((number, last["step"]))
                             screenshot = getattr(exc, "screenshot", None)
                             tally.fail(round_number, where, last["step"], str(exc), screenshot)
+                            journal.result("failed", step=last["step"], seconds=time.monotonic() - begun)
+                            journal.failure(str(exc), screenshot)
                             events.put(("case_failed", (caption, last["step"], str(exc), screenshot)))
                             recording_failed = round_failed = True
                             count("scenario", True)
@@ -797,14 +853,16 @@ class MainWindow:
             repeat_rounds(rounds, pause, play_round, self.user_stop.is_set, wait)
             stopped = halted or self.user_stop.is_set()
             tally.stopped = stopped
+            seconds = time.monotonic() - started
             if rounds != 1:
-                events.put(("repeat_summary", tally))
+                events.put(("repeat_summary", (tally, seconds)))
             elif suite:
-                events.put(("suite_summary", (tally, copy.copy(score))))
+                events.put(("suite_summary", (tally, copy.copy(score), seconds)))
             else:
-                events.put(("summary", (len(cases), failed, stopped)))
+                events.put(("summary", (len(cases), failed, stopped, seconds)))
         except Exception as exc:
-            events.put(("error", (str(exc), getattr(exc, "screenshot", None))))
+            # A single playback has already put its failure in the log; the dialog still shows it.
+            events.put(("error", (str(exc), getattr(exc, "screenshot", None), address is None)))
         finally:
             events.put(("done", None))
 
@@ -838,72 +896,82 @@ class MainWindow:
             self.inspector.highlight(index)
 
     def on_case_failed(self, value):
+        """A failed scenario or recording: its details are already in the log; the inspector shows it."""
         caption, step, message, screenshot = value
-        where = (t("{caption} · {step}. adımda hata", caption=caption, step=step) if step
-                 else t("{caption} · hata", caption=caption))
         if self.inspector and not self.suite:
+            where = (t("{caption} · {step}. adımda hata", caption=caption, step=step) if step
+                     else t("{caption} · hata", caption=caption))
             if step:
                 self.inspector.highlight(step)
             self.inspector.show_message(f"{where} · {message}", error=True)
             self.inspector.show_screenshot(screenshot)
             self.inspector.deiconify()
-        line = f"{where}: {message}"
-        if screenshot:
-            line += " " + t("(ekran görüntüsü: {name})", name=screenshot.name)
-        self.log(line)
 
     def on_summary(self, value):
-        total, failed, stopped = value
-        if stopped:
-            self.log(t("Oynatma durduruldu; kalan senaryolar çalıştırılmadı."))
-        elif failed:
+        total, failed, stopped, seconds = value
+        if failed:
+            head = t("{total} senaryodan {passed} tanesi geçti. Başarısız senaryolar: {failed}.", total=total,
+                     passed=total - len(failed), failed=", ".join(str(n) for n, _ in failed))
+        elif stopped:
+            head = t("Oynatma durduruldu; kalan senaryolar çalıştırılmadı.")
+        else:
+            head = t("{total} senaryonun hepsi geçti.", total=total)
+        if failed and stopped:
+            head += " " + t("Oynatma durduruldu; kalan senaryolar çalıştırılmadı.")
+        self.journal.summary([head], ok=False if failed else None if stopped else True, seconds=seconds)
+        if failed:
             self.status.set(self.failed)
             if self.inspector and failed[-1][1]:
                 self.inspector.highlight(failed[-1][1])  # later rows moved the selection on
-            message = t("{total} senaryodan {passed} tanesi geçti. Başarısız senaryolar: {failed}.\n\n"
-                        "Son hatanın ayrıntısı Kayıt adımları penceresinde.",
-                        total=total, passed=total - len(failed), failed=", ".join(str(n) for n, _ in failed))
-            self.log(message)
-            messagebox.showerror("Clicker Bot", message)
-        else:
-            self.log(t("{total} senaryonun hepsi geçti.", total=total))
+            messagebox.showerror("Clicker Bot", head + "\n\n" + t("Son hatanın ayrıntısı Kayıt adımları penceresinde."))
 
     def on_score(self, score):
         self.scoreboard.show(score)
 
     def on_suite_summary(self, value):
-        tally, score = value
+        tally, score, seconds = value
         if score.failed:
             text = tn("{name}: {total} kayıttan {passed} tanesi geçti, {failed} tanesi hata verdi.", score.total,
                       name=tally.name, total=score.total, passed=score.passed, failed=score.failed)
+        elif tally.stopped:
+            text = tn("{name}: {total} kayıttan {passed} tanesi geçti.", score.total, name=tally.name,
+                      total=score.total, passed=score.passed)
         else:
             text = tn("{name}: {passed} kaydın hepsi geçti.", score.passed, name=tally.name, passed=score.passed)
         if tally.stopped:
             text += " " + t("Oynatma durduruldu; kalan kayıtlar çalıştırılmadı.")
-        self.log("\n".join([text, *tally.failure_lines()]))
+        self.journal.summary([text, *first_lines(tally.failure_lines())], ok=outcome(tally), seconds=seconds)
         if tally.failures:
             self.status.set(self.failed)
             messagebox.showerror("Clicker Bot", "\n".join([text, *tally.failure_lines(SHOWN_FAILURES)]))
 
-    def on_repeat_summary(self, tally):
-        self.log(tally.summary())
+    def on_repeat_summary(self, value):
+        tally, seconds = value
+        self.journal.summary([tally.headline(), *first_lines(tally.failure_lines())], ok=outcome(tally),
+                             seconds=seconds)
         if tally.failures:
             self.status.set(self.failed)
             messagebox.showerror("Clicker Bot", tally.summary(limit=SHOWN_FAILURES))
 
     def on_error(self, value):
-        message, screenshot = value
+        message, screenshot, logged = value
         if self.active_step is not None and self.inspector:
             self.inspector.highlight(self.active_step)
             self.inspector.show_message(t("{step}. adımda hata · {message}", step=self.active_step,
                                           message=message), error=True)
             self.inspector.show_screenshot(screenshot)
             self.inspector.deiconify()
+        if not logged:  # a playback has put it under its recording already
+            self.journal.failure(message, screenshot)
         if screenshot:
             message += "\n\n" + t("Ekran görüntüsü kaydedildi: {name}", name=screenshot.name)
         self.status.set(self.failed)
-        self.log(message)
         messagebox.showerror("Clicker Bot", message)
+
+    def on_journal(self, value):
+        """A log call from the worker thread, applied on the Tk thread."""
+        name, args, kwargs = value
+        getattr(self.journal, name)(*args, **kwargs)
 
     def on_progress(self, text):
         """Where a repeat or a collection is, shown on the status badge."""

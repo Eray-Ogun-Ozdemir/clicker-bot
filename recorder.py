@@ -18,6 +18,7 @@ from credentials import credential_service, credential_store, fill_password, ori
 from flow_file import (POINTER_ACTIONS, load_recording, playback_cases, save_recording, step_label, step_tab,
                        step_timeout)
 from i18n import t
+from journal import PlainJournal, heading_time
 from playback import Tabs, failure_screenshot, play
 from repeat import Tally, describe, parse_pause, parse_rounds, repeat_rounds, round_caption
 
@@ -36,9 +37,12 @@ class Control:
     def __init__(self):
         self.event = threading.Event()
         self.cancelled = False
+        self.reason = None  # what stopped it first: "app", "bar", "closed" or "interrupt" (journal.STOP_REASONS)
 
-    def stop(self, cancel=False):
+    def stop(self, cancel=False, reason=None):
         self.cancelled = self.cancelled or cancel
+        if not self.event.is_set():
+            self.reason = reason
         self.event.set()
 
     @property
@@ -97,57 +101,96 @@ def main():
             return
         rounds, pause_seconds = parse_rounds(args.repeat), parse_pause(args.repeat_pause)
         cases = playback_cases(load_recording(args.file))
+        playback = {"speed": args.speed, "headless": args.headless}
+        journal = PlainJournal()
+        details = [t("Hız: {speed}", speed=t(SPEED_LABELS[args.speed])),
+                   t("tarayıcı penceresi açılmadan") if args.headless else t("tarayıcı penceresinde")]
+        if rounds != 1:
+            details.append(t("Tekrar: {how}", how=describe(rounds, pause_seconds)))
+        journal.playback(args.file.name, details, heading_time())
         if rounds == 1:
-            for number, data in cases:
-                caption = t("Senaryo {number}/{total}", number=number, total=len(cases)) if number else ""
-                if caption:
-                    print(f"— {caption}")
-                try:
-                    if not run(args.file, data=data, console=True, caption=caption, speed=args.speed,
-                               headless=args.headless):
-                        break
-                except ValueError as exc:
-                    raise ValueError(f"{caption} · {exc}" if caption else str(exc)) from exc
+            play_once(args.file, cases, journal, **playback)
             return
-        tally = repeat_playback(args.file, cases, rounds, pause_seconds, speed=args.speed, headless=args.headless)
+        tally = repeat_playback(args.file, cases, rounds, pause_seconds, journal, **playback)
         if tally.failures:
             sys.exit(1)
     except ValueError as exc:
         parser.error(str(exc))
 
 
-def repeat_playback(file, cases, rounds, pause_seconds, **playback):
-    """Play every scenario in rounds from the command line; a failure never stops the repeat, Ctrl+C
-    does. Prints the summary and returns the Tally."""
-    tally = Tally(file.name, rounds)
-    print(t("Tekrar: {how}.", how=describe(rounds, pause_seconds)))
+def scenario_caption(number, cases):
+    return t("Senaryo {number}/{total}", number=number, total=len(cases)) if number else ""
+
+
+def play_once(file, cases, journal, **playback):
+    """Play every scenario in turn and stop at the first failure, which the caller reports as an error."""
     last = {"step": None}
 
     def on_step(index):
         last["step"] = index or last["step"]
 
+    for number, data in cases:
+        caption = scenario_caption(number, cases)
+        journal.item(caption or file.stem)
+        last["step"], begun = None, time.monotonic()
+        try:
+            if not run(file, data=data, console=True, caption=caption, on_step=on_step, journal=journal,
+                       **playback):
+                journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun, reason="bar")
+                return
+        except ValueError as exc:
+            journal.result("failed", step=last["step"], seconds=time.monotonic() - begun)
+            raise ValueError(f"{caption} · {exc}" if caption else str(exc)) from exc
+        journal.result("passed", steps=last["step"] or 0, seconds=time.monotonic() - begun)
+
+
+def repeat_playback(file, cases, rounds, pause_seconds, journal=None, **playback):
+    """Play every scenario in rounds from the command line; a failure never stops the repeat, Ctrl+C
+    does. Prints the summary and returns the Tally."""
+    journal = journal or PlainJournal()
+    tally = Tally(file.name, rounds)
+    last = {"step": None}
+    started = time.monotonic()
+
+    def on_step(index):
+        last["step"] = index or last["step"]
+
     def play_round(number):
+        journal.round(round_caption(number, rounds))
         for scenario_number, data in cases:
-            scenario = (t("Senaryo {number}/{total}", number=scenario_number, total=len(cases))
-                        if scenario_number else "")
+            scenario = scenario_caption(scenario_number, cases)
             caption = " · ".join(part for part in (round_caption(number, rounds), scenario) if part)
-            print(f"— {caption}")
-            last["step"] = None
+            journal.item(scenario or file.stem)
+            last["step"], begun = None, time.monotonic()
             try:
-                if not run(file, data=data, console=True, caption=caption, on_step=on_step, **playback):
+                if not run(file, data=data, console=True, caption=caption, on_step=on_step, journal=journal,
+                           **playback):
                     tally.stopped = True  # Durdur in the browser, or the browser was closed
+                    journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun, reason="bar")
                     return False
+                journal.result("passed", steps=last["step"] or 0, seconds=time.monotonic() - begun)
+            except KeyboardInterrupt:
+                journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun, reason="interrupt")
+                raise
             except Exception as exc:  # a failing round never stops the repeat
-                tally.fail(number, scenario, last["step"], str(exc), getattr(exc, "screenshot", None))
-                print(f"{caption} · {exc}", file=sys.stderr)
+                screenshot = getattr(exc, "screenshot", None)
+                tally.fail(number, scenario, last["step"], str(exc), screenshot)
+                journal.result("failed", step=last["step"], seconds=time.monotonic() - begun)
+                journal.failure(str(exc), screenshot)
         tally.completed += 1
         return True
 
+    def wait(seconds):
+        journal.pause(seconds, round_caption(tally.completed + 1, rounds))
+        time.sleep(seconds)
+
     try:
-        repeat_rounds(rounds, pause_seconds, play_round, lambda: False, time.sleep)
+        repeat_rounds(rounds, pause_seconds, play_round, lambda: False, wait)
     except KeyboardInterrupt:
         tally.stopped = True
-    print(tally.summary())
+    journal.summary([tally.headline(), *[line.splitlines()[0] for line in tally.failure_lines()]],
+                    ok=False if tally.failures else None if tally.stopped else True,
+                    seconds=time.monotonic() - started)
     return tally
 
 
@@ -160,11 +203,12 @@ def overlay_text():
 
 
 def run(file, url_to_record=None, status=print, console=False, *, data=None, on_step=None, credentials=None,
-        control=None, caption="", speed="normal", headless=False):
+        control=None, caption="", speed="normal", headless=False, journal=None):
     """Record into file, or play data (or the file); a playback returns False when it was stopped.
 
     caption, such as "Senaryo 2/3", goes before the step count in the in-browser bar. speed, a key of
-    SPEEDS, sets the pause between steps; headless plays without a browser window (never records)."""
+    SPEEDS, sets the pause between steps; headless plays without a browser window (never records).
+    journal (journal.py) gets a playback's steps and notes instead of status."""
     recording = url_to_record is not None
     if speed not in SPEEDS:
         raise ValueError(t("Bilinmeyen oynatma hızı: {speed}", speed=speed))
@@ -187,13 +231,13 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
         context = browser.new_context(viewport=data["viewport"])
         tabs = Tabs(context)
         context.expose_binding("clickerBotControl",
-                               lambda source, command: control.stop(cancel=command == "cancel"))
+                               lambda source, command: control.stop(cancel=command == "cancel", reason="bar"))
         context.expose_function("clickerBotState", lambda: state["text"])
         context.add_init_script(script=f"window.__clickerBotMode = {json.dumps('record' if recording else 'play')};\n"
                                 + f"window.__clickerBotText = {json.dumps(overlay_text(), ensure_ascii=False)};\n"
                                 + OVERLAY.read_text(encoding="utf-8"))
         page = context.new_page()
-        page.on("close", lambda _: control.stop())  # closing the first tab ends it; other tabs may close
+        page.on("close", lambda _: control.stop(reason="closed"))  # closing the first tab ends it
         if recording:
             references = {}
 
@@ -281,7 +325,10 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     on_step(index)
                 state["text"] = (f"{caption} · " if caption else "") + t("{index}/{total}. adım · {name}", index=index,
                                                                           total=total, name=step_label(step))
-                status(t("{index}. adım: {name}", index=index, name=step_label(step)))
+                if journal:
+                    journal.step(index, step_label(step))
+                else:
+                    status(t("{index}. adım: {name}", index=index, name=step_label(step)))
                 # Hide the bar only while the mouse acts on the page, so it never covers the element
                 # being clicked; through waits and checks it stays up, with Durdur in reach.
                 pointer = step["action"] in POINTER_ACTIONS
@@ -300,8 +347,9 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     used = play(page if step["action"] == "sleep" else current, step, timeout,
                                 lambda: control.stopped)
                     if used and used != step["selector"]:
-                        status(t("{index}. adımın hedefi bulunamadı; yedek seçici kullanıldı: {selector}",
-                                 index=index, selector=used))
+                        (journal.note if journal else status)(
+                            t("{index}. adımın hedefi bulunamadı; yedek seçici kullanıldı: {selector}",
+                              index=index, selector=used))
                 except Exception as exc:
                     if control.stopped:  # the page was closed or stop was pressed mid-step
                         break
@@ -316,8 +364,9 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                 on_step(None)
             stopped = control.stopped  # read before close(), whose close event also sets it
             browser.close()
-            status(t("Oynatma durduruldu. Tarayıcı kapatıldı.") if stopped
-                   else t("Oynatma tamamlandı. Tarayıcı kapatıldı."))
+            if not journal:  # a journal shows the result on the recording's own line
+                status(t("Oynatma durduruldu. Tarayıcı kapatıldı.") if stopped
+                       else t("Oynatma tamamlandı. Tarayıcı kapatıldı."))
             return not stopped
 
 
