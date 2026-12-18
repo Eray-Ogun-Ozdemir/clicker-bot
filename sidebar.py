@@ -56,9 +56,10 @@ def ask_collection_name(parent, library, title=None, current=None):
 
 
 class CollectionsPanel(tk.Frame):
-    def __init__(self, parent, library, open_path, busy=lambda: False, play_collection=None):
+    def __init__(self, parent, library, open_path, busy=lambda: False, play_collection=None, schedules=None):
         super().__init__(parent, bg=theme.SIDEBAR)
         self.library = library
+        self.schedules = schedules  # the SchedulesPanel, which follows renamed and deleted collections
         self.open_path = open_path  # open_path(path, autoplay)
         self.play_collection = play_collection  # play_collection(name)
         self.busy = busy
@@ -174,6 +175,8 @@ class CollectionsPanel(tk.Frame):
         new_name = ask_collection_name(self, self.library, t("Koleksiyonu yeniden adlandır"), current=name)
         if new_name and new_name != name:
             self.library.rename_collection(name, new_name)
+            if self.schedules:
+                self.schedules.schedules.rename_collection(name, new_name)
 
     def remove_selected(self):
         value = self.items.get(self.tree.focus()) if self.tree.selection() else None
@@ -182,10 +185,14 @@ class CollectionsPanel(tk.Frame):
         name, path = value
         if path is not None:
             self.library.remove(name, path)
-        elif messagebox.askyesno(t("Koleksiyonu sil"),
-                                 t("{name} koleksiyonu silinecek. İçindeki kayıt dosyaları silinmez. Devam edilsin mi?", name=name),
-                                 parent=self):
-            self.library.remove_collection(name)
+        else:
+            question = t("{name} koleksiyonu silinecek. İçindeki kayıt dosyaları silinmez. Devam edilsin mi?", name=name)
+            if self.schedules and self.schedules.schedules.of_collection(name):
+                question += "\n\n" + t("Bu koleksiyonun zamanlamaları da silinecek.")
+            if messagebox.askyesno(t("Koleksiyonu sil"), question, parent=self):
+                if self.schedules:
+                    self.schedules.remove_collection(name)
+                self.library.remove_collection(name)
 
     def show_menu(self, event):
         item = self.tree.identify_row(event.y)
@@ -205,6 +212,8 @@ class CollectionsPanel(tk.Frame):
                     self.menu.add_command(label=t("Koleksiyonu oynat"), command=lambda: self.play_collection(name),
                                           state=idle)
                     self.menu.add_separator()
+                if self.schedules:
+                    self.menu.add_command(label=t("Zamanla…"), command=lambda: self.schedules.new_schedule(name))
                 self.menu.add_command(label=t("Kayıt ekle…"), command=lambda: self.add_recordings(name))
                 self.menu.add_command(label=t("Yeniden adlandır…"), command=lambda: self.rename(name))
                 self.menu.add_separator()
