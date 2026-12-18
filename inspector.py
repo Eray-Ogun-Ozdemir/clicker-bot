@@ -1,6 +1,3 @@
-import os
-import subprocess
-import sys
 import tkinter as tk
 import uuid
 from pathlib import Path
@@ -8,6 +5,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import theme
 from i18n import t
+from logview import open_file
 from sidebar import ask_collection_name
 import credentials
 from credentials import (credential_service, delete_credentials, missing_credentials, origin_of,
@@ -885,13 +883,7 @@ class RecordingInspector(tk.Toplevel):
             self.screenshot_holder.pack_forget()
 
     def open_screenshot(self):
-        if not self.screenshot or not self.screenshot.exists():
-            messagebox.showerror(t("Ekran görüntüsü"), t("Ekran görüntüsü dosyası bulunamadı."), parent=self)
-            return
-        if sys.platform == "darwin":
-            subprocess.run(["open", str(self.screenshot)], check=False)
-        else:
-            os.startfile(self.screenshot)
+        open_file(self.screenshot, self)
 
     def move_step(self, direction):
         index = self.selected_index()

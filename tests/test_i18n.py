@@ -7,6 +7,7 @@ import pytest
 
 import app
 import i18n
+import journal
 import flow_file
 import recorder
 import scoreboard
@@ -14,7 +15,7 @@ from i18n import t
 from translations import EN
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["app.py", "inspector.py", "recorder.py", "flow_file.py", "credentials.py", "playback.py", "repeat.py", "scoreboard.py", "sidebar.py", "library.py", "terms.py", "i18n.py"]
+SOURCES = ["app.py", "inspector.py", "recorder.py", "flow_file.py", "credentials.py", "playback.py", "repeat.py", "scoreboard.py", "journal.py", "logview.py", "sidebar.py", "library.py", "terms.py", "i18n.py"]
 
 
 def source_strings():
@@ -26,7 +27,8 @@ def source_strings():
                     and isinstance(node.args[0], ast.Constant)):
                 found.add(node.args[0].value)
     return (found | set(flow_file.ACTION_LABELS.values()) | set(app.REPEAT_MODES.values())
-            | {label for _, label in scoreboard.LEGEND.values()} | set(scoreboard.UNITS.values()))
+            | {label for _, label in scoreboard.LEGEND.values()} | set(scoreboard.UNITS.values())
+            | set(journal.STOP_REASONS.values()))
 
 
 def fields(text):

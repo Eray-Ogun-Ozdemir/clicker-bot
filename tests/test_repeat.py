@@ -231,7 +231,8 @@ def test_repeat_from_the_command_line(monkeypatch, tmp_path, capsys):
     assert exit_.value.code == 1  # a failing round fails the command
     assert calls == [("Tur 1/3", "fast"), ("Tur 2/3", "fast"), ("Tur 3/3", "fast")]
     out = capsys.readouterr().out
-    assert "giris.json: 3 turda 1 hata. 2 tur geçti.\nTur 2 · 1. adım: Hedef bulunamadı" in out
+    assert "✗ giris.json: 3 turda 1 hata. 2 tur geçti." in out and "\n    Tur 2 · 1. adım: Hedef bulunamadı\n" in out
+    assert "Tur 2/3\n▸ giris\n    ✗ 1. adımda hata" in out
 
 
 def test_repeat_plays_in_a_fresh_browser_every_round(site, flow, browser):

@@ -75,7 +75,7 @@ def test_recording_needs_a_valid_url(window, monkeypatch):
 def test_worker_reports_reach_the_log_and_status(window):
     window.busy = True
     window.status.set("Oynatılıyor")
-    for event in (("status", "1. adım: Tıklama"), ("summary", (2, [], False)), ("done", None)):
+    for event in (("status", "1. adım: Tıklama"), ("summary", (2, [], False, 3.5)), ("done", None)):
         window.events.put(event)
     window.update()
     log = window.history.get("1.0", "end")
@@ -84,7 +84,7 @@ def test_worker_reports_reach_the_log_and_status(window):
 
 
 def test_a_failed_scenario_is_reported(window):
-    window.events.put(("summary", (3, [(2, 4)], False)))
+    window.events.put(("summary", (3, [(2, 4)], False, 3.5)))
     window.update()
     assert window.status.get() == "Hata"
     assert window.shown and window.shown[0].startswith("3 senaryodan 2 tanesi geçti. Başarısız senaryolar: 2.")
