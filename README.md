@@ -208,11 +208,24 @@ Group flows by project under **KOLEKSİYONLAR** in the sidebar.
 - **Add automatically:** while a collection, or a flow in it, is selected in the sidebar, new recordings and hand-built flows join it.
 - **Add or remove by hand:** use **Koleksiyon** in the inspector header for the flow that is open. That menu can also create a collection.
 - **Open:** double-click a flow in the sidebar.
-- **Play a whole collection:** select it, or a flow in it, and click **▶ Koleksiyonu oynat** under the tree, or right-click the collection. Its flows play in order, each with all of its test data scenarios. A failing flow, or one whose file is missing, does not stop the others. The score ring counts flows, and a summary lists each failure with its flow, scenario and step. **Tekrar** applies too: then a round plays the whole collection.
+- **Play a whole collection:** select it, or a flow in it, and click **▶ Koleksiyonu oynat** under the tree, or right-click the collection. Its flows play in order, each with all of its test data scenarios. A failing flow, or one whose file is missing, does not stop the others. The score ring counts flows, and a summary lists each failure with its flow, scenario and step. **Tekrar** applies too: then a round plays the whole collection. Every collection run leaves a report; the activity log links to it.
 - **More actions:** right-click (or Control-click) a flow to open it, play it or remove it from the collection. Right-click a collection to play it, add existing flows, rename it or delete it.
 - **Missing files:** a flow whose file was moved or deleted is marked with ⚠, and opening it offers to remove it.
 
 A collection only remembers where its flows are. Removing a flow or deleting a collection never deletes a file.
+
+### Reports
+
+Each collection run, from the app or the command line, writes a folder under `reports/<collection>/<date-time>` in the app data folder. The folder holds:
+
+- `report.html`, to read in a browser:
+  - the summary, with counts and the total time
+  - every flow and scenario, with its steps and duration
+  - each failure's expected and actual results and its screenshot
+- `junit.xml`, for CI tools: a test suite per round and a test case per flow or scenario. A stopped case, or one that did not run, is marked as skipped.
+- a copy of each failure screenshot, so the report keeps working after older screenshots are pruned
+
+The 50 newest reports of each collection are kept.
 
 ## Your data and privacy
 
@@ -223,6 +236,7 @@ A collection only remembers where its flows are. Removing a flow or deleting a c
 | Failure screenshots | Next to the flow, five newest kept | Images, which can show personal data |
 | Language and appearance settings, accepted terms version and date | `settings.json` in the app data folder | Yes |
 | Collections | `collections.json` in the app data folder | Yes; names and file paths only |
+| Collection run reports | `reports` in the app data folder, 50 newest per collection | Yes, with steps, failure details and screenshot copies |
 
 The app data folder is `~/Library/Application Support/Clicker Bot` on macOS and `%APPDATA%\Clicker Bot` on Windows. The repository's `.gitignore` keeps `*.json` flows and `*-hata-*.png` screenshots out of commits, but keeping your flows in a folder outside the project is safest.
 
@@ -241,7 +255,16 @@ python recorder.py play --repeat 20 --repeat-pause 5 session.json
 python recorder.py play --repeat forever session.json
 ```
 
-`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. `--repeat` plays a number of rounds, or `forever` until Ctrl+C, with `--repeat-pause` seconds between them. A failing round does not stop the repeat; the summary is printed at the end, and the command exits with code 1 if any round failed. The output has the same structure as the app's activity log, as plain text. The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
+```sh
+python recorder.py play-collection "Giriş testleri" --headless
+python recorder.py play-collection "Giriş testleri" --headless --report-dir build/reports
+```
+
+`play` runs every test scenario of a flow in turn and stops at the first one that fails. `--speed` is `normal` (the default), `fast` or `instant`, and `--headless` plays without a browser window. `--repeat` plays a number of rounds, or `forever` until Ctrl+C, with `--repeat-pause` seconds between them. A failing round does not stop the repeat; the summary is printed at the end, and the command exits with code 1 if any round failed. The output has the same structure as the app's activity log, as plain text.
+
+`play-collection` plays a collection from the sidebar, as **▶ Koleksiyonu oynat** does. The name's letter case does not matter. A failure does not stop the other flows. The command prints where its report is, and `--report-dir` writes the report somewhere else. It takes the same `--speed`, `--headless` and `--repeat` options as `play`, and exits with code 1 unless everything passed.
+
+The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
 ## Tests
 
@@ -283,6 +306,8 @@ Clicker Bot follows the system appearance: macOS **Açık**, **Koyu** and **Otom
 | `flow_file.py` | The recording file: step kinds, validation, saving and test data variables |
 | `playback.py` | Plays one step: finds its tab and target, acts and checks the result |
 | `repeat.py` | Plays a flow in rounds and sums up the failed rounds; used by the app and the command line |
+| `suite.py` | Plays a flow's scenarios or a whole collection, in rounds when repeating; used by the app and the command line |
+| `report.py` | A collection run's HTML and JUnit XML report |
 | `credentials.py`, `mac_credentials.py` | Stored passwords in the macOS Keychain or Windows Credential Manager |
 | `inspector.py` | The inspector window, the step and test data dialogs |
 | `sidebar.py`, `library.py` | The collections tree and its `collections.json` storage |

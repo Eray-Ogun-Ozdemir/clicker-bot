@@ -15,7 +15,7 @@ from i18n import t
 from translations import EN
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ["app.py", "inspector.py", "recorder.py", "flow_file.py", "credentials.py", "playback.py", "repeat.py", "scoreboard.py", "journal.py", "logview.py", "sidebar.py", "library.py", "terms.py", "i18n.py"]
+SOURCES = ["app.py", "inspector.py", "recorder.py", "flow_file.py", "credentials.py", "playback.py", "repeat.py", "scoreboard.py", "journal.py", "logview.py", "report.py", "suite.py", "sidebar.py", "library.py", "terms.py", "i18n.py"]
 
 
 def source_strings():

@@ -156,5 +156,5 @@ def test_a_collection_playback_in_the_log(root, monkeypatch, tmp_path):
     assert lines[2:] == ["✓ giris · 1 adım · 0 sn", "1. adım: Tıklama",
                          "■ sepet · 1. adımda · Oynatmayı durdur ile durduruldu · 0 sn", "1. adım: Tıklama",
                          "– odeme · koşmadı",
-                         lines[-1]]
-    assert lines[-1].startswith("■ Giriş testleri: 3 kayıttan 1 tanesi geçti. Oynatma durduruldu")
+                         lines[-2], "Rapor: report.html"]
+    assert lines[-2].startswith("■ Giriş testleri: 3 kayıttan 1 tanesi geçti. Oynatma durduruldu")

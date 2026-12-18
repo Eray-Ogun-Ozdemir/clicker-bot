@@ -17,10 +17,12 @@ from playwright.sync_api import Error as PlaywrightError, sync_playwright
 from credentials import credential_service, credential_store, fill_password, origin_of
 from flow_file import (POINTER_ACTIONS, load_recording, playback_cases, save_recording, step_label, step_tab,
                        step_timeout)
-from i18n import t
+from i18n import t, tn
 from journal import PlainJournal, heading_time
 from playback import Tabs, failure_screenshot, play
-from repeat import Tally, describe, parse_pause, parse_rounds, repeat_rounds, round_caption
+from repeat import describe, parse_pause, parse_rounds
+from report import ReportJournal, TeeJournal, write_report
+from suite import Hooks, load_plays, play_suite, summary_lines
 
 
 # Scripts injected into every page of the browser: the control bar, and the recorder.
@@ -78,14 +80,17 @@ def main():
     play_command = modes.add_parser("play")
     for command in (record, play_command):
         command.add_argument("file", type=Path)
-    play_command.add_argument("--speed", choices=list(SPEEDS), default="normal",
-                              help=t("Adımlar arasındaki bekleme: normal (1–2 sn), fast (0,2–0,5 sn), instant (yok)"))
-    play_command.add_argument("--headless", action="store_true",
-                              help=t("Tarayıcı penceresi açmadan oynat"))
-    play_command.add_argument("--repeat", default="1", metavar=t("SAYI|forever"),
-                              help=t("Kaydı bu kadar tur oynat; forever ile Ctrl+C'ye kadar. Hata veren tur tekrarı durdurmaz."))
-    play_command.add_argument("--repeat-pause", default="0", metavar=t("SN"),
-                              help=t("Turlar arası bekleme (sn)"))
+    collection_command = modes.add_parser("play-collection")
+    collection_command.add_argument("name", help=t("Koleksiyonun adı"))
+    collection_command.add_argument("--report-dir", type=Path, metavar=t("KLASÖR"),
+                                    help=t("Raporun yazılacağı klasör (varsayılan: koleksiyonların yanındaki reports)"))
+    for command in (play_command, collection_command):
+        command.add_argument("--speed", choices=list(SPEEDS), default="normal",
+                             help=t("Adımlar arasındaki bekleme: normal (1–2 sn), fast (0,2–0,5 sn), instant (yok)"))
+        command.add_argument("--headless", action="store_true", help=t("Tarayıcı penceresi açmadan oynat"))
+        command.add_argument("--repeat", default="1", metavar=t("SAYI|forever"),
+                             help=t("Kaydı bu kadar tur oynat; forever ile Ctrl+C'ye kadar. Hata veren tur tekrarı durdurmaz."))
+        command.add_argument("--repeat-pause", default="0", metavar=t("SN"), help=t("Turlar arası bekleme (sn)"))
     args = parser.parse_args()
     import terms  # loads tkinter through theme, so only the command line pays for it here
     if not terms.accepted():
@@ -100,13 +105,12 @@ def main():
             run(args.file, args.url, console=True)
             return
         rounds, pause_seconds = parse_rounds(args.repeat), parse_pause(args.repeat_pause)
-        cases = playback_cases(load_recording(args.file))
         playback = {"speed": args.speed, "headless": args.headless}
+        details = playback_details(playback, rounds, pause_seconds)
+        if args.mode == "play-collection":
+            sys.exit(play_collection(args.name, rounds, pause_seconds, details, args.report_dir, **playback))
+        cases = playback_cases(load_recording(args.file))
         journal = PlainJournal()
-        details = [t("Hız: {speed}", speed=t(SPEED_LABELS[args.speed])),
-                   t("tarayıcı penceresi açılmadan") if args.headless else t("tarayıcı penceresinde")]
-        if rounds != 1:
-            details.append(t("Tekrar: {how}", how=describe(rounds, pause_seconds)))
         journal.playback(args.file.name, details, heading_time())
         if rounds == 1:
             play_once(args.file, cases, journal, **playback)
@@ -116,6 +120,15 @@ def main():
             sys.exit(1)
     except ValueError as exc:
         parser.error(str(exc))
+
+
+def playback_details(playback, rounds, pause_seconds):
+    """A playback heading's settings: speed, browser window and repeat."""
+    details = [t("Hız: {speed}", speed=t(SPEED_LABELS[playback["speed"]])),
+               t("tarayıcı penceresi açılmadan") if playback["headless"] else t("tarayıcı penceresinde")]
+    if rounds != 1:
+        details.append(t("Tekrar: {how}", how=describe(rounds, pause_seconds)))
+    return details
 
 
 def scenario_caption(number, cases):
@@ -133,10 +146,12 @@ def play_once(file, cases, journal, **playback):
         caption = scenario_caption(number, cases)
         journal.item(caption or file.stem)
         last["step"], begun = None, time.monotonic()
+        control = Control()
         try:
             if not run(file, data=data, console=True, caption=caption, on_step=on_step, journal=journal,
-                       **playback):
-                journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun, reason="bar")
+                       control=control, **playback):
+                journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun,
+                               reason=control.reason or "bar")
                 return
         except ValueError as exc:
             journal.result("failed", step=last["step"], seconds=time.monotonic() - begun)
@@ -144,54 +159,48 @@ def play_once(file, cases, journal, **playback):
         journal.result("passed", steps=last["step"] or 0, seconds=time.monotonic() - begun)
 
 
+def command_line_run(**playback):
+    """recorder.run as the suite plays it from the command line: with the terminal's own output."""
+    return lambda *args, **kwargs: run(*args, console=True, **kwargs, **playback)
+
+
 def repeat_playback(file, cases, rounds, pause_seconds, journal=None, **playback):
     """Play every scenario in rounds from the command line; a failure never stops the repeat, Ctrl+C
     does. Prints the summary and returns the Tally."""
     journal = journal or PlainJournal()
-    tally = Tally(file.name, rounds)
-    last = {"step": None}
-    started = time.monotonic()
+    outcome = play_suite(file.name, [(file, cases)], run=command_line_run(**playback), journal=journal,
+                         hooks=Hooks(lambda first: Control()), rounds=rounds, pause=pause_seconds)
+    lines, ok = summary_lines(outcome, collection=False)
+    journal.summary(lines, ok, seconds=outcome.seconds)
+    return outcome.tally
 
-    def on_step(index):
-        last["step"] = index or last["step"]
 
-    def play_round(number):
-        journal.round(round_caption(number, rounds))
-        for scenario_number, data in cases:
-            scenario = scenario_caption(scenario_number, cases)
-            caption = " · ".join(part for part in (round_caption(number, rounds), scenario) if part)
-            journal.item(scenario or file.stem)
-            last["step"], begun = None, time.monotonic()
-            try:
-                if not run(file, data=data, console=True, caption=caption, on_step=on_step, journal=journal,
-                           **playback):
-                    tally.stopped = True  # Durdur in the browser, or the browser was closed
-                    journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun, reason="bar")
-                    return False
-                journal.result("passed", steps=last["step"] or 0, seconds=time.monotonic() - begun)
-            except KeyboardInterrupt:
-                journal.result("stopped", step=last["step"], seconds=time.monotonic() - begun, reason="interrupt")
-                raise
-            except Exception as exc:  # a failing round never stops the repeat
-                screenshot = getattr(exc, "screenshot", None)
-                tally.fail(number, scenario, last["step"], str(exc), screenshot)
-                journal.result("failed", step=last["step"], seconds=time.monotonic() - begun)
-                journal.failure(str(exc), screenshot)
-        tally.completed += 1
-        return True
-
-    def wait(seconds):
-        journal.pause(seconds, round_caption(tally.completed + 1, rounds))
-        time.sleep(seconds)
-
+def play_collection(name, rounds, pause_seconds, details, report_dir=None, **playback):
+    """Play a collection from the command line, as the app's ▶ Koleksiyonu oynat does, and write its
+    report. Returns the exit code: 0 when everything passed, 1 otherwise."""
+    from library import Library, same_name  # loads tkinter through theme; only this command needs it
+    library = Library()
+    match = next((known for known in library.names() if same_name(known, name)), None)
+    if match is None:
+        raise ValueError(t("{name} adında bir koleksiyon yok.", name=name))
+    paths = library.recordings(match)
+    if not paths:
+        raise ValueError(t("{name} koleksiyonunda kayıt yok.", name=match))
+    plays = load_plays(paths)
+    journal, record = PlainJournal(), ReportJournal()
+    heading = (tn("{name} koleksiyonu · {count} kayıt", len(plays), name=match, count=len(plays)), details,
+               heading_time())
+    journal.playback(*heading)
+    record.playback(*heading)
+    outcome = play_suite(match, plays, run=command_line_run(**playback), journal=TeeJournal(journal, record),
+                         hooks=Hooks(lambda first: Control()), rounds=rounds, pause=pause_seconds, collection=True)
+    lines, ok = summary_lines(outcome, collection=True)
+    journal.summary(lines, ok, seconds=outcome.seconds)
     try:
-        repeat_rounds(rounds, pause_seconds, play_round, lambda: False, wait)
-    except KeyboardInterrupt:
-        tally.stopped = True
-    journal.summary([tally.headline(), *[line.splitlines()[0] for line in tally.failure_lines()]],
-                    ok=False if tally.failures else None if tally.stopped else True,
-                    seconds=time.monotonic() - started)
-    return tally
+        journal.link(t("Rapor"), write_report(record, match, lines, ok, outcome.seconds, folder=report_dir))
+    except OSError as exc:
+        journal.info(t("Rapor yazılamadı: {error}", error=exc))
+    return 0 if ok else 1
 
 
 def overlay_text():

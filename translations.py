@@ -147,6 +147,19 @@ EN = {
     "Metin dosyası": "Text file",
     "Temizle": "Clear",
 
+    # Collection reports and the command line
+    "Dosya bulunamadı: {name}": "File not found: {name}",
+    "Koleksiyonun adı": "The collection's name",
+    "KLASÖR": "FOLDER",
+    "Raporun yazılacağı klasör (varsayılan: koleksiyonların yanındaki reports)":
+        "Folder to write the report to (default: reports, beside the collections)",
+    "Rapor": "Report",
+    "Rapor yazılamadı: {error}": "The report could not be written: {error}",
+    "{name} raporu": "{name} report",
+    "geçti": "passed",
+    "hata verdi": "failed",
+    "Clicker Bot ile oluşturuldu.": "Made with Clicker Bot.",
+
     # Playing a collection
     "Koleksiyonu oynat": "Play collection",
     "{name} koleksiyonunda kayıt yok.": "The collection {name} has no recordings.",
