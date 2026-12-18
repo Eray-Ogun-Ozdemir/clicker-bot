@@ -17,7 +17,8 @@ MARGIN = 16  # pixels of indent for steps, notes and failure details
 def open_file(path, parent=None):
     """Open a file with the system's own viewer; say so when it is gone."""
     if not path or not path.exists():
-        messagebox.showerror(t("Ekran görüntüsü"), t("Ekran görüntüsü dosyası bulunamadı."), parent=parent)
+        messagebox.showerror("Clicker Bot", t("Dosya bulunamadı: {name}", name=path.name if path else ""),
+                             parent=parent)
         return
     if sys.platform == "darwin":
         subprocess.run(["open", str(path)], check=False)
@@ -88,12 +89,20 @@ class JournalView:
     def failure(self, message, screenshot=None):
         self.add(message + "\n", "failure")
         if screenshot:
-            tag = f"link{len(self.links)}"
-            self.links[tag] = screenshot
             self.add(t("Ekran görüntüsü: "), "failure")
-            self.add(screenshot.name, ("link", tag))
+            self.add_link(screenshot.name, screenshot)
             self.add("\n", "failure")
-            self.text.tag_bind(tag, "<Button-1>", lambda _, tag=tag: self.open_link(tag))
+
+    def link(self, label, path):
+        self.add(f"{label}: ", "info")
+        self.add_link(path.name, path)
+        self.add("\n", "info")
+
+    def add_link(self, text, path):
+        tag = f"link{len(self.links)}"
+        self.links[tag] = path
+        self.add(text, ("link", tag))
+        self.text.tag_bind(tag, "<Button-1>", lambda _, tag=tag: self.open_link(tag))
 
     def open_link(self, tag):
         open_file(self.links[tag], self.text)

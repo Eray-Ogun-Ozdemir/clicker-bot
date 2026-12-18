@@ -104,6 +104,10 @@ class PlainJournal:
     def info(self, text):
         self.write(text)
 
+    def link(self, label, path):
+        """A file to open, such as a run's report."""
+        self.write(f"{label}: {path}")
+
 
 class QueueJournal:
     """Hands every call to put(("journal", (name, args, kwargs))), for the window to apply on the Tk thread."""
