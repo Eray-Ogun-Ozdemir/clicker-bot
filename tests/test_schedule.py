@@ -106,6 +106,12 @@ def test_broken_entries_are_dropped(settings):
 
 # ---- the operating system ----
 
+@pytest.fixture(autouse=True)
+def user_id(monkeypatch):
+    """launchd's gui/<uid> domain; Windows has no os.getuid, and these tests run launchd with fakes everywhere."""
+    monkeypatch.setattr(plan.os, "getuid", lambda: 501, raising=False)
+
+
 class Calls:
     def __init__(self, fail=None, stdout=""):
         self.calls, self.fail, self.stdout = [], fail, stdout
