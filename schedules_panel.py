@@ -37,7 +37,8 @@ class ScheduleDialog(simpledialog.Dialog):
         tk.Label(master, text=t("Zamanlama"), bg=theme.BG, fg=theme.INK, font=theme.font(17, True)).pack(anchor="w")
         theme.divider(master, pady=(10, 4))
         tk.Label(master, text=t("Koleksiyon tarayıcı penceresi açılmadan oynatılır; uygulama kapalıyken de, "
-                                "bilgisayar açık ve oturumun açıkken çalışır. Her koşu bir rapor bırakır, "
+                                "bilgisayar açık, uyanık ve oturumun açıkken çalışır. Uykudaki ya da kapalı bilgisayarda "
+                                "çalışmaz. Her koşu bir rapor bırakır, "
                                 "hata olursa bildirim gelir."),
                  bg=theme.BG, fg=theme.MUTED, font=theme.font(12), justify="left", wraplength=460).pack(anchor="w")
         form = tk.Frame(master, bg=theme.BG)

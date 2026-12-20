@@ -454,10 +454,12 @@ EN = {
     "Zamanla…": "Schedule…",
     "Yeni zamanlama…": "New schedule…",
     "Henüz zamanlama yok.\n+ ile bir tane kur.": "No schedules yet.\nSet one up with +.",
-    "Koleksiyon tarayıcı penceresi açılmadan oynatılır; uygulama kapalıyken de, bilgisayar açık ve oturumun "
-    "açıkken çalışır. Her koşu bir rapor bırakır, hata olursa bildirim gelir.":
+    "Koleksiyon tarayıcı penceresi açılmadan oynatılır; uygulama kapalıyken de, bilgisayar açık, uyanık ve "
+    "oturumun açıkken çalışır. Uykudaki ya da kapalı bilgisayarda çalışmaz. Her koşu bir rapor bırakır, "
+    "hata olursa bildirim gelir.":
         "The collection plays without a browser window. It also runs while the app is closed, as long as the "
-        "computer is on and you are signed in. Every run leaves a report, and a failure sends a notification.",
+        "computer is on, awake and you are signed in. It does not run on a computer that is asleep or off. "
+        "Every run leaves a report, and a failure sends a notification.",
     "Ne zaman": "When",
     "Günde bir kez": "Once a day",
     "Aralıklarla": "Repeatedly",

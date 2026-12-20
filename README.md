@@ -229,7 +229,7 @@ The 50 newest reports of each collection are kept.
 
 ### Schedules
 
-A schedule plays a collection at set times, also while the app is closed. It runs while the computer is on and you are signed in.
+A schedule plays a collection at set times, also while the app is closed. It runs only while the computer is on, awake and you are signed in. A computer that is asleep or off at that time does not run it, and a closed laptop on battery sleeps.
 
 - **Set up:** right-click a collection and choose **Zamanla…**, or click **+** next to **ZAMANLAMALAR** in the sidebar. Then choose:
   - **Günde bir kez:** once a day at a set time.
@@ -243,7 +243,7 @@ A schedule plays a collection at set times, also while the app is closed. It run
 
 The schedules are kept in `schedules.json` in the app data folder. Each active schedule is also handed to the system's scheduler:
 
-- **macOS:** a LaunchAgent in `~/Library/LaunchAgents`, named `com.clickerbot.schedule.<id>`. macOS may show a notice that a background item was added. A run missed while the Mac was asleep plays once when it wakes, if it still falls inside its days and window.
+- **macOS:** a LaunchAgent in `~/Library/LaunchAgents`, named `com.clickerbot.schedule.<id>`. macOS may show a notice that a background item was added. A run missed while the Mac was asleep plays once when it wakes, if it still falls inside its days and window. That can be a short background wake with no network, where the run fails; keep the Mac awake at the scheduled time.
 - **Windows:** a task in Task Scheduler's **Clicker Bot** folder.
 
 Pausing or deleting a schedule removes its LaunchAgent or task. When the app starts, it puts back the jobs of active schedules that went missing or point to a moved project folder. Each schedule's last result and its output are kept in `schedules` in the app data folder.
