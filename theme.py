@@ -276,6 +276,16 @@ def _style(root):
     style.map("TEntry", bordercolor=[("focus", RED)], lightcolor=[("focus", BG)],
               fieldbackground=[("disabled", MUTED_SURFACE)], foreground=[("disabled", HINT)])
 
+    style.configure("TCombobox", fieldbackground=BG, background=BG, foreground=INK, arrowcolor=MUTED, padding=7,
+                    bordercolor=FIELD_BORDER, lightcolor=BG, darkcolor=BG, selectbackground=BG,
+                    selectforeground=INK)
+    style.map("TCombobox", fieldbackground=[("readonly", BG), ("disabled", MUTED_SURFACE)],
+              foreground=[("disabled", HINT)], bordercolor=[("focus", RED)], background=[("active", BG)])
+    root.option_add("*TCombobox*Listbox.background", BG)
+    root.option_add("*TCombobox*Listbox.foreground", INK)
+    root.option_add("*TCombobox*Listbox.selectBackground", SELECTED)
+    root.option_add("*TCombobox*Listbox.selectForeground", INK)
+
     # Sizes from the Lovable inspector: main window 48px, footer actions 38px, step toolbar 32px.
     for size, font_size, padding in (("", 13, (12, 8)), ("Medium.", 12, (14, 9)), ("Small.", 11, (12, 7))):
         for kind, background, foreground, hover in (

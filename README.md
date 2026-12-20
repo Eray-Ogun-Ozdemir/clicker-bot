@@ -29,7 +29,7 @@ Clicker Bot saves every flow as a local JSON file with a starting URL, a viewpor
 - **Replay with checks.** Wait for elements, check text and addresses, and see the expected and actual results when something fails. A screenshot of the failure is optional. Play faster, without a browser window, or again and again in rounds.
 - **One flow, many scenarios.** Write <code>{{variables}}</code> in steps, fill a test data table and play every scenario in turn with a pass/fail summary.
 - **See the score.** A ring in the main window shows how the last run went: how many plays passed, failed or did not run.
-- **Stay organised.** Group flows into collections in the sidebar, open them by name and play a whole collection at once. Passwords stay in the system keychain, never in the file.
+- **Stay organised.** Group flows into collections in the sidebar, open them by name and play a whole collection at once, or on a schedule while the app is closed. Passwords stay in the system keychain, never in the file.
 
 ## Quick start
 
@@ -227,6 +227,27 @@ Each collection run, from the app or the command line, writes a folder under `re
 
 The 50 newest reports of each collection are kept.
 
+### Schedules
+
+A schedule plays a collection at set times, also while the app is closed. It runs only while the computer is on, awake and you are signed in. A computer that is asleep or off at that time does not run it, and a closed laptop on battery sleeps.
+
+- **Set up:** right-click a collection and choose **Zamanla…**, or click **+** next to **ZAMANLAMALAR** in the sidebar. Then choose:
+  - **Günde bir kez:** once a day at a set time.
+  - **Aralıklarla:** every 5 minutes to every 12 hours. Optionally only between two times of day, such as 09:00–18:00. The runs start at the window's start, or on the hour, and runs that would start outside the window are skipped.
+  - **Günler:** the days it plays on, every day by default.
+  - **Oynatma hızı:** the speed of its playback.
+- **How it plays:** without a browser window, and never waiting for input. A flow that needs a password that is not stored on this device fails with a message saying so. Every run writes a report, as above.
+- **When a run fails:** a system notification shows the collection and the summary.
+- **The list:** **ZAMANLAMALAR** lists every schedule, with ⏸ for a paused one. Select a schedule to see when it plays and how its last run went, and to open its last report. Right-click it to edit, pause or resume it, run it now or delete it.
+- **Renaming or deleting a collection:** a rename carries its schedules along. Deleting a collection deletes its schedules too.
+
+The schedules are kept in `schedules.json` in the app data folder. Each active schedule is also handed to the system's scheduler:
+
+- **macOS:** a LaunchAgent in `~/Library/LaunchAgents`, named `com.clickerbot.schedule.<id>`. macOS may show a notice that a background item was added. A run missed while the Mac was asleep plays once when it wakes, if it still falls inside its days and window. That can be a short background wake with no network, where the run fails; keep the Mac awake at the scheduled time.
+- **Windows:** a task in Task Scheduler's **Clicker Bot** folder.
+
+Pausing or deleting a schedule removes its LaunchAgent or task. When the app starts, it puts back the jobs of active schedules that went missing or point to a moved project folder. Each schedule's last result and its output are kept in `schedules` in the app data folder.
+
 ## Your data and privacy
 
 | What | Where | In plain text? |
@@ -237,6 +258,7 @@ The 50 newest reports of each collection are kept.
 | Language and appearance settings, accepted terms version and date | `settings.json` in the app data folder | Yes |
 | Collections | `collections.json` in the app data folder | Yes; names and file paths only |
 | Collection run reports | `reports` in the app data folder, 50 newest per collection | Yes, with steps, failure details and screenshot copies |
+| Schedules, their last results and output | `schedules.json` and `schedules` in the app data folder; one LaunchAgent or task per active schedule | Yes; collection names, times and summaries |
 
 The app data folder is `~/Library/Application Support/Clicker Bot` on macOS and `%APPDATA%\Clicker Bot` on Windows. The repository's `.gitignore` keeps `*.json` flows and `*-hata-*.png` screenshots out of commits, but keeping your flows in a folder outside the project is safest.
 
@@ -264,6 +286,8 @@ python recorder.py play-collection "Giriş testleri" --headless --report-dir bui
 
 `play-collection` plays a collection from the sidebar, as **▶ Koleksiyonu oynat** does. The name's letter case does not matter. A failure does not stop the other flows. The command prints where its report is, and `--report-dir` writes the report somewhere else. It takes the same `--speed`, `--headless` and `--repeat` options as `play`, and exits with code 1 unless everything passed.
 
+A schedule's LaunchAgent or task starts `python app.py run-schedule <id>`, which plays the schedule's collection if the day and time window allow it. Add `--now` to play it whatever the time; **Şimdi çalıştır** does the same.
+
 The command line also needs the terms of use to be accepted: accept them in the app, or read [TERMS.md](TERMS.md) and add `--accept-terms` once, for example `python recorder.py --accept-terms play session.json`.
 
 ## Tests
@@ -276,6 +300,7 @@ The `tests/` folder holds a pytest suite. Browser tests record and replay flows 
 - clicks under the control bar;
 - selectors and fallbacks, including after a layout change;
 - playback speed, playing without a window, repeating in rounds and the command line options;
+- schedules: their days and time windows, the LaunchAgent or task they become, and a scheduled run with its report and failure notice;
 - the main window: its sections, saved playback options, palette changes and reports from a run;
 - failures and test data.
 
@@ -308,6 +333,8 @@ Clicker Bot follows the system appearance: macOS **Açık**, **Koyu** and **Otom
 | `repeat.py` | Plays a flow in rounds and sums up the failed rounds; used by the app and the command line |
 | `suite.py` | Plays a flow's scenarios or a whole collection, in rounds when repeating; used by the app and the command line |
 | `report.py` | A collection run's HTML and JUnit XML report |
+| `schedule.py` | Schedules, their LaunchAgents or Windows tasks, notifications and the scheduled run itself |
+| `schedules_panel.py` | The sidebar's schedules list and the schedule dialog |
 | `credentials.py`, `mac_credentials.py` | Stored passwords in the macOS Keychain or Windows Credential Manager |
 | `inspector.py` | The inspector window, the step and test data dialogs |
 | `sidebar.py`, `library.py` | The collections tree and its `collections.json` storage |

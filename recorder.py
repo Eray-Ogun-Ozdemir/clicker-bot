@@ -108,7 +108,7 @@ def main():
         playback = {"speed": args.speed, "headless": args.headless}
         details = playback_details(playback, rounds, pause_seconds)
         if args.mode == "play-collection":
-            sys.exit(play_collection(args.name, rounds, pause_seconds, details, args.report_dir, **playback))
+            sys.exit(play_collection(args.name, rounds, pause_seconds, args.report_dir, **playback))
         cases = playback_cases(load_recording(args.file))
         journal = PlainJournal()
         journal.playback(args.file.name, details, heading_time())
@@ -175,9 +175,16 @@ def repeat_playback(file, cases, rounds, pause_seconds, journal=None, **playback
     return outcome.tally
 
 
-def play_collection(name, rounds, pause_seconds, details, report_dir=None, **playback):
+def play_collection(name, rounds, pause_seconds, report_dir=None, **playback):
     """Play a collection from the command line, as the app's ▶ Koleksiyonu oynat does, and write its
     report. Returns the exit code: 0 when everything passed, 1 otherwise."""
+    ok, _, _ = run_collection(name, rounds, pause_seconds, report_dir=report_dir, **playback)
+    return 0 if ok else 1
+
+
+def run_collection(name, rounds=1, pause_seconds=0, details=(), report_dir=None, **playback):
+    """Play a collection, printing its log, and write its report. details are added to the heading's
+    settings. Returns (ok, summary lines, report path or None); ok is as summary_lines gives it."""
     from library import Library, same_name  # loads tkinter through theme; only this command needs it
     library = Library()
     match = next((known for known in library.names() if same_name(known, name)), None)
@@ -188,19 +195,21 @@ def play_collection(name, rounds, pause_seconds, details, report_dir=None, **pla
         raise ValueError(t("{name} koleksiyonunda kayıt yok.", name=match))
     plays = load_plays(paths)
     journal, record = PlainJournal(), ReportJournal()
-    heading = (tn("{name} koleksiyonu · {count} kayıt", len(plays), name=match, count=len(plays)), details,
-               heading_time())
+    heading = (tn("{name} koleksiyonu · {count} kayıt", len(plays), name=match, count=len(plays)),
+               playback_details(playback, rounds, pause_seconds) + list(details), heading_time())
     journal.playback(*heading)
     record.playback(*heading)
     outcome = play_suite(match, plays, run=command_line_run(**playback), journal=TeeJournal(journal, record),
                          hooks=Hooks(lambda first: Control()), rounds=rounds, pause=pause_seconds, collection=True)
     lines, ok = summary_lines(outcome, collection=True)
     journal.summary(lines, ok, seconds=outcome.seconds)
+    report = None
     try:
-        journal.link(t("Rapor"), write_report(record, match, lines, ok, outcome.seconds, folder=report_dir))
+        report = write_report(record, match, lines, ok, outcome.seconds, folder=report_dir)
+        journal.link(t("Rapor"), report)
     except OSError as exc:
         journal.info(t("Rapor yazılamadı: {error}", error=exc))
-    return 0 if ok else 1
+    return ok, lines, report
 
 
 def overlay_text():

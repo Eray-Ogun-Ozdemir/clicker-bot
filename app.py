@@ -25,6 +25,8 @@ from scoreboard import Score, Scoreboard
 from report import ReportJournal, TeeJournal, write_report
 from suite import Hooks, collection_headline, load_plays, play_suite, scenarios_headline, summary_lines
 from repeat import SHOWN_FAILURES, describe, parse_pause, parse_rounds
+from schedule import Schedules, sync
+from schedules_panel import SchedulesPanel
 from sidebar import CollectionsPanel
 
 LOGO = Path(__file__).parent / "assets" / "logo.png"
@@ -209,9 +211,21 @@ class MainWindow:
         tk.Frame(selected, bg=theme.RED, width=3).pack(side="left", fill="y")
         tk.Label(selected, text="◍   " + t("Tarayıcı otomasyonu"), bg=theme.SELECTED, fg=theme.INK,
                  anchor="w", padx=12, pady=11).pack(side="left", fill="x", expand=True)
+        self.schedules_panel = SchedulesPanel(self.sidebar, Schedules(), self.library)
         self.collections_panel = CollectionsPanel(self.sidebar, self.library, self.open_path, busy=lambda: self.busy,
-                                                  play_collection=self.play_collection)
+                                                  play_collection=self.play_collection, schedules=self.schedules_panel)
         self.collections_panel.pack(fill="x")
+        self.schedules_panel.pack(fill="x")
+        self.root.after_idle(self.sync_schedules)
+
+    def sync_schedules(self):
+        """Put back the operating system's jobs of active schedules (removed by hand, or the app moved)."""
+        try:
+            problems = sync(self.schedules_panel.schedules, self.schedules_panel.scheduler())
+        except (OSError, ValueError):
+            return  # no scheduler on this system
+        if problems:
+            self.log(t("Bazı zamanlamalar kurulamadı:") + "\n" + "\n".join(problems))
 
     def build_header(self):
         header = ttk.Frame(self.panel)
@@ -891,4 +905,7 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["run-schedule"]:  # started by the operating system's scheduler: no window
+        import schedule
+        sys.exit(schedule.main(sys.argv[2:]))
     main()
