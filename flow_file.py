@@ -15,6 +15,7 @@ KEEP_SCREENSHOTS = 5  # failure screenshots kept per recording
 MAX_TIMEOUT = 300
 MAX_HOLD = 30  # seconds a hold step may keep the mouse button down
 MAX_FALLBACKS = 5  # fallback selectors a step may keep
+MAX_FRAMES = 10  # iframes nested around a step's target
 ACTION_LABELS = {"click": "Tıklama", "input": "Yazı", "select": "Liste seçimi", "keydown": "Enter",
                  "password": "Parola", "wait": "Bekleme", "sleep": "Sabit bekleme", "assert": "Doğrulama", "scroll": "Kaydırma",
                  "hover": "Üzerine gelme", "hold": "Basılı tutma", "dblclick": "Çift tıklama",
@@ -29,7 +30,7 @@ ELEMENT_ACTIONS = ("click", "input", "select", "keydown", "hover", "hold", "dblc
 # {{name}} in a step value is filled from the selected test data row at playback.
 VARIABLE = re.compile(r"\{\{\s*([^{}\s]+)\s*\}\}")
 # Step fields that describe the step itself rather than what it types or looks for.
-FIXED_FIELDS = ("action", "kind", "credential", "tag")
+FIXED_FIELDS = ("action", "kind", "credential", "tag", "frame")
 
 
 def step_label(step):
@@ -163,6 +164,10 @@ def load_recording(file):
         if not (isinstance(fallbacks, list) and len(fallbacks) <= MAX_FALLBACKS
                 and all(isinstance(f, str) and f.strip() for f in fallbacks)):
             raise ValueError(t("{index}. adımın yedek seçicileri geçersiz.", index=index))
+        frame = step.get("frame", [])
+        if not (isinstance(frame, list) and len(frame) <= MAX_FRAMES
+                and all(isinstance(f, str) and f.strip() for f in frame)):
+            raise ValueError(t("{index}. adımın çerçeve yolu geçersiz.", index=index))
         if "tab" in step and not valid_tab(step["tab"]):
             raise ValueError(t("{index}. adımın sekme numarası geçersiz.", index=index))
         if "timeout" in step and not (step["action"] == "wait" and valid_timeout(step["timeout"])):

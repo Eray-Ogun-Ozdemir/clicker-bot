@@ -67,7 +67,7 @@ To build a standalone executable, run `packaging\build-windows.cmd`. It packages
    - **Hold:** keep the mouse button down on an element for at least 0.6 seconds without moving it, and a **Basılı tutma** step is saved with that duration instead of a click.
    - **Drag:** drag an element onto another one, and a **Sürükle-bırak** step is saved. This works with the browser's built-in drag and drop, with pages that move elements with the mouse (such as jQuery UI) and with lists that reorder while you drag (such as SortableJS). Selecting text is not recorded as a drag.
 
-   Links that open a new tab and popup windows are followed too; see [New tabs and popups](#new-tabs-and-popups). Actions inside iframes are not recorded yet ([#14](https://github.com/Eray-Ogun-Ozdemir/clicker-bot/issues/14)).
+   Links that open a new tab and popup windows are followed too; see [New tabs and popups](#new-tabs-and-popups). Actions inside iframes are recorded too; see [Iframes](#iframes).
 4. Click **Bitir** (Finish) in the browser bar to save, or **İptal** (Cancel) to close without creating a file. Closing the first tab or clicking **Kaydı bitir** in the app also saves.
 5. Click **Kayıt dosyasını oynat** (Replay recording) and choose the file. Playback opens the recorded URL, waits one to two seconds between steps and closes the browser at the end. The browser bar shows the current step. **Durdur** (Stop) in the bar, **Oynatmayı durdur** in the app, or closing the first tab stops after the current step. The bar is hidden only while the mouse acts on the page, so it stays in reach during waits and checks.
 
@@ -119,6 +119,15 @@ During playback each step waits, within the step time limit, for its tab to open
 When you close a tab or popup other than the first one while recording, a **Sekmeyi kapat** (Close tab) step is saved and playback closes the same tab. A popup that closes itself after a click, such as a sign-in window, is saved the same way, because the browser does not say who closed it; if the tab has already closed by the time this step runs during playback, the step simply passes. Closing the first tab still ends the recording, so it never becomes a step.
 
 The inspector shows the tab before a step's target, such as `Sekme 2 · #name`. In flows that use more than one tab, **Düzenle** has a **Sekme** (Tab) field, and a new step starts in the tab of the step next to it.
+
+### Iframes
+
+Actions inside iframes are recorded too, such as an embedded sign-in, payment or consent form, whether the iframe comes from the same site or another one, and also inside nested iframes. Each such step keeps a frame path: a selector for every iframe around its target, outermost first. The recorder picks each selector like a step's own, and uses the iframe's `title` when it has no stable id or name. During playback a step waits for its iframes and its target within the step time limit, then acts inside them. The inspector shows the path under the step's target, such as `Çerçeve içinde: iframe[name=giris]`.
+
+- **The browser bar:** it stays in the top-level page and never appears inside an iframe.
+- **The address:** a step in an iframe keeps the tab's address, not the iframe's.
+- **Clicks:** they act on the element itself, never on a recorded page position.
+- **Account details:** **Hesap bilgileri** are filled into a sign-in form inside an iframe only when the iframe is on the recorded site's own address.
 
 ### How steps find their target
 

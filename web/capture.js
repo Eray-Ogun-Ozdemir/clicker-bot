@@ -1,7 +1,8 @@
 (() => {
   // A popup opened with window.open keeps this window when its first blank page becomes the real
   // one, so listen on the window (which stays) rather than the document (which is replaced), once.
-  if (window !== top || window.__clickerBotCapture) return;
+  // It runs in iframes too: recorder.py adds the path of iframes to a step from inside one.
+  if (window.__clickerBotCapture) return;
   window.__clickerBotCapture = true;
   // Selectors, most stable first: a test id, an id or name that looks hand-written, the element's
   // role and visible name (found with Playwright's role= selector), a path from the nearest
@@ -115,6 +116,14 @@
     return [...new Set(found.filter(Boolean))];
   }
   const selector = el => candidates(el)[0];
+  // The selector of an iframe element in this document, for the frame path of steps recorded inside
+  // it; recorder.py calls it from the parent frame. An iframe's title is a stable name too.
+  window.__clickerBotFrameSelector = el => {
+    const title = el.getAttribute('title');
+    const css = title && el.localName + '[title=' + CSS.escape(title) + ']';
+    const found = candidates(el);
+    return found[0].startsWith('html > ') && css && unique(css) ? css : found[0];
+  };
   // A step's selector and fallbacks; the page path, when it is not the selector, is always the last fallback.
   function target(el) {
     const [first, ...rest] = candidates(el);
