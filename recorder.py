@@ -15,8 +15,8 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 from credentials import credential_service, credential_store, fill_password, origin_of
-from flow_file import (POINTER_ACTIONS, load_recording, playback_cases, save_recording, step_label, step_tab,
-                       step_timeout)
+from flow_file import (CLICK_COORDINATES, POINTER_ACTIONS, load_recording, playback_cases, save_recording,
+                       step_label, step_tab, step_timeout)
 from i18n import t, tn
 from journal import PlainJournal, heading_time
 from playback import Tabs, failure_screenshot, play
@@ -212,6 +212,22 @@ def run_collection(name, rounds=1, pause_seconds=0, details=(), report_dir=None,
     return ok, lines, report
 
 
+def frame_path(frame):
+    """The selectors of the iframes around frame, outermost first; None when one cannot be found."""
+    path = []
+    try:
+        while frame.parent_frame is not None:
+            selector = frame.frame_element().evaluate(
+                "el => window.__clickerBotFrameSelector ? window.__clickerBotFrameSelector(el) : null")
+            if not selector:
+                return None
+            path.insert(0, selector)
+            frame = frame.parent_frame
+    except PlaywrightError:  # the frame went away while the step was reported
+        return None
+    return path
+
+
 def overlay_text():
     """The in-browser bar's labels in the interface language (overlay.js keeps Turkish fallbacks)."""
     return {key: t(text) for key, text in (
@@ -265,10 +281,19 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     data["steps"].append(dict(action="close", url=tab.url, selector="", tab=tabs.number(tab)))
 
             context.on("page", lambda tab: tab.on("close", lambda _: closed(tab)))
+            frame_paths = {}
+
             def capture(source, step):
-                tab = source["page"]
-                if source["frame"] != tab.main_frame:
-                    return
+                tab, frame = source["page"], source["frame"]
+                if frame != tab.main_frame:
+                    if frame not in frame_paths:
+                        frame_paths[frame] = frame_path(frame)
+                    if not frame_paths[frame]:
+                        return
+                    # The step waits for the tab's address on replay; the iframe is found through its path.
+                    step.update(frame=frame_paths[frame], url=tab.url)
+                    for key in CLICK_COORDINATES:  # page coordinates mean nothing inside a frame
+                        step.pop(key, None)
                 if tabs.number(tab) > 1:
                     step["tab"] = tabs.number(tab)
                 steps = data["steps"]
@@ -276,13 +301,16 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
                     kind = step.get("kind")
                     if not credentials or not credentials.get(kind) or kind not in ("username", "password"):
                         return
-                    if tab.url != step["url"] or urlsplit(tab.url).scheme != "https" or origin_of(tab.url) != origin_of(url_to_record):
+                    # A login form inside an iframe counts only when it is on the recorded site's own origin.
+                    if (tab.url != step["url"] or urlsplit(frame.url).scheme != "https"
+                            or origin_of(tab.url) != origin_of(url_to_record)
+                            or origin_of(frame.url) != origin_of(url_to_record)):
                         return
-                    target = tab.locator(step["selector"])
+                    target = frame.locator(step["selector"])
                     if not target.evaluate("el => el === document.activeElement"):
                         return
                     if kind == "password":
-                        fill_password(target, origin_of(tab.url), credentials[kind])
+                        fill_password(target, origin_of(frame.url), credentials[kind])
                         reference = references.setdefault(kind, str(uuid.uuid4()))
                         steps.append(with_tab(dict(action=kind, url=step["url"], selector=step["selector"],
                                                    credential=reference), step))
@@ -296,7 +324,7 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
 
             def with_tab(new, source):
                 """new, with the tab and fallback selectors of the step capture.js reported."""
-                for key in ("tab", "fallbacks"):
+                for key in ("tab", "fallbacks", "frame"):
                     if key in source:
                         new[key] = source[key]
                 return new
@@ -304,7 +332,7 @@ def run(file, url_to_record=None, status=print, console=False, *, data=None, on_
             def add(step):
                 steps = data["steps"]
                 if step["action"] == "input" and steps and all(
-                    steps[-1].get(k) == step.get(k) for k in ("action", "url", "selector", "tab")
+                    steps[-1].get(k) == step.get(k) for k in ("action", "url", "selector", "tab", "frame")
                 ):
                     steps[-1] = step
                 else:

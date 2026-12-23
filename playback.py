@@ -30,12 +30,20 @@ def shorten(text, limit=160):
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
+def scope(page, step):
+    """Where a step's selectors are looked up: the page, or the iframe its frame path leads to."""
+    where = page
+    for selector in step.get("frame") or ():
+        where = where.frame_locator(selector)
+    return where
+
+
 def check(page, step):
     """Whether an assert step holds right now, and what the page shows instead when it does not."""
     if step["kind"] == "url":
         return page.url.startswith(step["expected"]), page.url
     expected = normalize(step["expected"])
-    texts = [normalize(text) for text in page.locator(step["selector"]).all_inner_texts()]
+    texts = [normalize(text) for text in scope(page, step).locator(step["selector"]).all_inner_texts()]
     if any(expected in text for text in texts):
         return True, None
     return False, f'"{shorten(texts[0])}"' if texts else t("Hedefle eşleşen öğe yok")
@@ -163,25 +171,26 @@ def verify(page, step, timeout, stopped):
 def locate(page, step, timeout):
     """The step's target and the selector that found it: its own selector, or the first fallback that
     finds exactly one element once the selector does not. timeout is in milliseconds."""
+    where = scope(page, step)
     choices = [step["selector"], *step.get("fallbacks", [])]
     if len(choices) == 1:
-        return page.locator(choices[0]), choices[0]
+        return where.locator(choices[0]), choices[0]
     started = time.monotonic()
     grace = min(FALLBACK_GRACE, timeout / 1000 * 0.4)
     while True:
         waited = time.monotonic() - started
         for choice in choices if waited >= grace else choices[:1]:
             try:
-                if page.locator(choice).count() == 1:
-                    return page.locator(choice), choice
+                if where.locator(choice).count() == 1:
+                    return where.locator(choice), choice
             except PlaywrightError:  # the page is navigating, or cannot read this selector
                 pass
         if waited >= timeout / 1000:
             break
         page.wait_for_timeout(100)
     # Several matches for the selector itself: a click falls back to the recorded position.
-    if page.locator(step["selector"]).count() > 1:
-        return page.locator(step["selector"]), step["selector"]
+    if where.locator(step["selector"]).count() > 1:
+        return where.locator(step["selector"]), step["selector"]
     raise PlaywrightTimeout("no selector found the target")
 
 
@@ -189,14 +198,14 @@ def perform(page, step, timeout):
     """Run one step; returns the selector that found its target, when it has one."""
     if step["action"] == "wait":
         # Several matches are fine: the step only waits until one of them shows up.
-        page.locator(step["selector"]).first.wait_for(state="visible", timeout=timeout)
+        scope(page, step).locator(step["selector"]).first.wait_for(state="visible", timeout=timeout)
         return None
     page.wait_for_url(lambda url: url == step["url"], timeout=timeout)
     used = None
     if step["selector"]:
         target, used = locate(page, step, timeout)
     else:
-        target = page.locator(step["selector"])
+        target = scope(page, step).locator(step["selector"])
     if step["action"] == "password":
         origin = origin_of(step["url"])
         password = credential_store().get_password(credential_service(step["url"]), step["credential"])
@@ -227,7 +236,7 @@ def perform(page, step, timeout):
         else:
             page.keyboard.press(step["key"])
     elif step["action"] == "drag":
-        target.drag_to(page.locator(step["to"]), timeout=timeout)
+        target.drag_to(scope(page, step).locator(step["to"]), timeout=timeout)
     elif step["action"] == "hold":
         target.scroll_into_view_if_needed(timeout=timeout)
         box = target.bounding_box(timeout=timeout)

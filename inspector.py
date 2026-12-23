@@ -624,6 +624,8 @@ class RecordingInspector(tk.Toplevel):
         notes = []
         if fragile_selector(step.get("selector", "")):
             notes.append(t("Konuma bağlı seçici: sayfa düzeni değişince bozulabilir."))
+        if step.get("frame"):
+            notes.append(t("Çerçeve içinde: {path}", path=" › ".join(step["frame"])))
         if step.get("fallbacks"):
             notes.append(t("Bulunamazsa {count} yedek seçici denenir.", count=len(step["fallbacks"])))
         if notes:

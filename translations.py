@@ -517,4 +517,8 @@ EN = {
     "Zamanlanmış koşu hata verdi: {summary}": "Scheduled run failed: {summary}",
     "Clicker Bot · {name}": "Clicker Bot · {name}",
     "Hata: {error}": "Error: {error}",
+
+    # Iframes
+    "{index}. adımın çerçeve yolu geçersiz.": "Step {index} has an invalid frame path.",
+    "Çerçeve içinde: {path}": "Inside a frame: {path}",
 }
