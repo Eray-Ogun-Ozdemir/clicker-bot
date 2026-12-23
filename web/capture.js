@@ -242,6 +242,47 @@
   }
   window.addEventListener('focusout', forgetTyping, true);
 
+  // Rich text editors (TinyMCE and the like) are a contenteditable element, not an input. A step keeps
+  // the editor's plain text, one line per block, which is how playback's fill() types it back.
+  function editorOf(el) {
+    if (!(el instanceof HTMLElement) || !el.isContentEditable) return null;
+    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
+    return el;
+  }
+  function editorText(editor) {
+    const lines = [];
+    let open = false;  // whether text still goes to the last line
+    (function walk(parent) {
+      const keepSpaces = getComputedStyle(parent).whiteSpace.startsWith('pre');
+      for (const node of parent.childNodes) {
+        if (node instanceof Text) {
+          const text = keepSpaces ? node.data : node.data.replace(/[ \t\r\n]+/g, ' ');
+          if (!open && (!text || text === ' ' && !keepSpaces)) continue;  // space between blocks
+          if (!open) lines.push('');
+          open = true;
+          lines[lines.length - 1] += text;
+        } else if (node.localName === 'br') {
+          if (!open) lines.push('');
+          open = false;
+        } else if (node instanceof Element) {
+          const display = getComputedStyle(node).display;
+          if (display === 'none') continue;
+          const block = !display.startsWith('inline') && display !== 'contents';
+          if (block) open = false;
+          walk(node);
+          if (block) open = false;
+        }
+      }
+    })(editor);
+    return lines.join('\n').replace(/\u00a0/g, ' ').replace(/\ufeff/g, '');  // editors mark the caret with U+FEFF
+  }
+  // The last known text of each editor: formatting, such as bold, reports input too but types nothing.
+  const editorTexts = new WeakMap();
+  window.addEventListener('focusin', event => {
+    const editor = editorOf(event.target);
+    if (editor) editorTexts.set(editor, editorText(editor));
+  }, true);
+
   function record(event) {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
     if (event.target.localName === 'clicker-bot-overlay') return;  // Bitir / İptal / Durdur bar
@@ -262,6 +303,11 @@
       step.values = Array.from(el.selectedOptions, option => option.value);
     } else if (action === 'keydown') {
       if (event.key !== 'Enter' || !el.matches('input')) return;
+    } else if (editorOf(el)) {
+      el = editorOf(el);
+      step.value = editorText(el);
+      if (editorTexts.get(el) === step.value) return;
+      editorTexts.set(el, step.value);
     } else {
       if (!el.matches('textarea,input:not([type]),input:is([type=text],[type=email],[type=search],[type=tel],[type=url],[type=number])')) return;
       if (/cc-|one-time-code|password/i.test(el.autocomplete)) return;

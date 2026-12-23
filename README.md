@@ -124,6 +124,7 @@ The inspector shows the tab before a step's target, such as `Sekme 2 · #name`. 
 
 Actions inside iframes are recorded too, such as an embedded sign-in, payment or consent form, whether the iframe comes from the same site or another one, and also inside nested iframes. Each such step keeps a frame path: a selector for every iframe around its target, outermost first. The recorder picks each selector like a step's own, and uses the iframe's `title` when it has no stable id or name. During playback a step waits for its iframes and its target within the step time limit, then acts inside them. The inspector shows the path under the step's target, such as `Çerçeve içinde: iframe[name=giris]`.
 
+- **Rich text editors:** typing in an editor such as TinyMCE is recorded as one **Yazı** step with the editor's plain text, inside an iframe or not. Playback replaces the editor's whole content with that text, so formatting made before the step is not kept.
 - **The browser bar:** it stays in the top-level page and never appears inside an iframe.
 - **The address:** a step in an iframe keeps the tab's address, not the iframe's.
 - **Clicks:** they act on the element itself, never on a recorded page position.

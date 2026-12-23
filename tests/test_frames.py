@@ -73,3 +73,34 @@ def test_a_wrong_frame_path_is_refused(tmp_path, frame):
         {"action": "click", "url": "https://a.test/", "selector": "#a", "frame": frame}]}))
     with pytest.raises(ValueError, match="çerçeve yolu geçersiz"):
         flow_file.load_recording(file)
+
+
+def test_typing_in_a_rich_text_editor_is_recorded_and_played(site, record, play, tmp_path):
+    """Editors such as TinyMCE are a contenteditable body in an iframe, not an input."""
+    site.serve("/editor", """<body id=editor contenteditable=true><p>Eski <b>metin</b></p>
+<script>document.body.addEventListener('blur', () => fetch('/hit?' + encodeURIComponent(document.body.innerText)))</script>""")
+    url = site.serve("/page", '<iframe name=ed src="/editor"></iframe><button id=ust>Üst</button>')
+
+    def use(page):
+        body = page.frame_locator("iframe").locator("body")
+        body.click()
+        page.keyboard.press("ControlOrMeta+a")
+        page.keyboard.press("Delete")
+        page.keyboard.type("Merhaba iframe")
+        page.keyboard.press("Enter")
+        page.keyboard.type("ikinci")
+        page.click("#ust")
+        body.click()  # formatting alone changes no text, so it adds no typing step
+        page.keyboard.press("ControlOrMeta+a")
+        page.keyboard.press("ControlOrMeta+b")
+        page.click("#ust")
+        page.wait_for_timeout(300)
+
+    steps = record(url, use)["steps"]
+    typed = [s for s in steps if s["action"] == "input"]
+    assert [(s["selector"], s["frame"]) for s in typed] == [("body[id=editor]", ["iframe[name=ed]"])]
+    assert typed[0]["value"] == "Merhaba iframe\nikinci"
+    recorded = site.take_hits()
+    assert "Merhaba" in recorded[0] and "ikinci" in recorded[0]
+    result, _ = play(tmp_path / "flow.json")
+    assert result is True and site.take_hits() == recorded
